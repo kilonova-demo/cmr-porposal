@@ -1,0 +1,53 @@
+.disenador {
+  display: grid;
+  gap: 1rem;
+}
+.disenador__etapa {
+  padding: 1rem;
+  border-radius: var(--radio);
+  background: linear-gradient(120deg, #dfe6ff, #ebe4fe);
+}
+.disenador__pasos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.disenador__paso {
+  display: grid;
+  align-content: space-between;
+  gap: 0.5rem;
+  width: 14rem;
+  padding: 0.75rem;
+  border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
+  background: #fff;
+  box-shadow: 0 0.5rem 1.25rem -0.75rem rgb(39 70 189 / 0.45);
+  transition: transform 0.35s var(--suave);
+}
+.disenador__paso:hover {
+  transform: translateY(-0.1875rem);
+}
+.disenador__paso--sel {
+  box-shadow: 0 0 0 3px var(--azul);
+}
+.disenador__abrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.disenador__abrir strong {
+  display: block;
+  font-weight: 600;
+}
+.disenador__abrir small {
+  display: block;
+}
+.disenador__botones {
+  display: flex;
+  gap: 0.25rem;
+}
+.disenador__agregar.ant-btn {
+  align-self: center;
+}

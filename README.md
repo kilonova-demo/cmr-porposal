@@ -2,17 +2,28 @@
 
 Propuesta de CRM con tecnología de ORION, de Kilonova Soft.
 
-| Contenido | Carpeta |
+| Carpeta | Contenido |
 |---|---|
-| Maqueta del CRM | Raíz del repositorio |
-| Presentación, 14 diapositivas | `presentacion/` |
+| `/` (raíz) | Maqueta del CRM, ya compilada |
+| `presentacion/` | Presentación, 14 diapositivas |
+| `codigo-react/` | Código fuente de la maqueta (Vite, React 18, TypeScript y Ant Design 5) |
 
 La maqueta usa datos ficticios. No tiene servidor, integraciones ni autenticación reales.
 
-## Verlo en este equipo
+## Publicar la página
+
+En **Settings › Pages**, elija **Deploy from a branch**, la rama `main` y la carpeta `/ (root)`. La maqueta abre en la raíz y la presentación en `/presentacion/`.
+
+## Usar la presentación
+
+Las flechas cambian de diapositiva y la tecla F la pone en pantalla completa. Para guardarla en PDF, use la opción Imprimir del navegador.
+
+## Cambiar la maqueta
 
 ```powershell
-npx serve .
+cd codigo-react
+npm ci
+npm run dev
 ```
 
-La maqueta abre en la raíz y la presentación en `/presentacion/`. Las flechas cambian de diapositiva y la tecla F la pone en pantalla completa. Para guardarla en PDF, use la opción Imprimir del navegador.
+`npm run build` genera `codigo-react/dist`. Copie su contenido a la raíz para actualizar la página.

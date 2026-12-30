@@ -1,0 +1,145 @@
+import {
+  ClockCircleOutlined,
+  DownloadOutlined,
+  RollbackOutlined,
+  TeamOutlined,
+  TrophyOutlined,
+} from '@ant-design/icons';
+import { Button } from 'antd';
+import { Barras, Cifras, Pagina, Panel } from '@/componentes/comunes';
+import { ETAPAS_OPORTUNIDAD } from '@/dominio/datos';
+import { duracion, HORA, millones, plural } from '@/dominio/formato';
+import { oportunidades } from '@/dominio/metas';
+import { calidad, clienteDe, productoDe, visibles } from '@/dominio/reglas';
+import { useEstado, useRol } from '@/estado/tienda';
+import { porCausa } from './Servicio';
+
+export function Reportes() {
+  const e = useEstado();
+  const rol = useRol();
+  const clientes = visibles(e, rol);
+  const ids = new Set(clientes.map((c) => c.id));
+  const vin = e.vinculaciones.filter((v) => ids.has(v.clienteId));
+  const fin = vin.filter((v) => v.fin && v.estado === 'finalizada');
+  const casos = e.casos.filter((c) => ids.has(c.clienteId));
+  const prom = (l: number[]) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+  const tramos = e.flujo[0].pasos
+    .filter((p) => p.tipo !== 'notificacion')
+    .map((p) => {
+      const l = vin.flatMap((v) =>
+        v.tramos.filter((t) => t.paso === p.nombre).map((t) => t.hasta - t.desde),
+      );
+      const m = prom(l);
+      return {
+        nombre: p.nombre,
+        valor: m,
+        texto: l.length ? duracion(m) : 'Sin datos',
+        detalle: `${plural(l.length, 'medición', 'mediciones')}. Tiempo acordado: ${p.horas} h`,
+      };
+    });
+  const dev = vin.flatMap((v) => v.devoluciones);
+  const causas = [...new Set(dev.map((d) => d.causa))].map((nombre) => {
+    const valor = dev.filter((d) => d.causa === nombre).length;
+    return { nombre, valor, texto: `${valor}` };
+  });
+  const embudo = [
+    ...ETAPAS_OPORTUNIDAD.map((n) => {
+      const l = oportunidades(e, rol).filter((p) => p.etapa === n);
+      return {
+        nombre: n as string,
+        valor: l.reduce((s, p) => s + p.valor, 0),
+        detalle: plural(l.length, 'prospecto', 'prospectos'),
+      };
+    }),
+  ].map((b) => ({ ...b, texto: millones(b.valor) }));
+  const cerradas = e.cotizaciones.filter((c) => c.resultado !== 'Vigente');
+
+  const exportar = () => {
+    const fila = (l: (string | number)[]) =>
+      l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';');
+    const csv = [
+      ['Vinculación', 'Cliente', 'Producto', 'Severidad', 'Estado', 'Tramo', 'Horas'],
+      ...vin.flatMap((v) =>
+        v.tramos.map((t) => [
+          v.id,
+          clienteDe(e, v.clienteId).nombre,
+          productoDe(e, v.productoId).nombre,
+          v.severidad,
+          v.estado,
+          t.paso,
+          ((t.hasta - t.desde) / HORA).toFixed(1).replace('.', ','),
+        ]),
+      ),
+    ]
+      .map(fila)
+      .join('\r\n');
+    const url = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv' }));
+    Object.assign(document.createElement('a'), {
+      href: url,
+      download: 'vinculaciones-por-tramo.csv',
+    }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <Pagina
+      titulo="Reportes"
+      subtitulo="Tablero gerencial con los datos de la demostración."
+      extra={
+        <Button icon={<DownloadOutlined />} onClick={exportar}>
+          Exportar tiempos (CSV)
+        </Button>
+      }
+    >
+      <Cifras
+        cifras={[
+          {
+            nombre: 'Clientes activos',
+            valor: clientes.filter((c) => c.estado === 'activo').length,
+            icono: <TeamOutlined />,
+          },
+          {
+            nombre: 'Tiempo para vincular',
+            icono: <ClockCircleOutlined />,
+            valor: fin.length ? duracion(prom(fin.map((v) => v.fin! - v.inicio))) : 'Sin datos',
+            detalle: 'Promedio, de registro a firma',
+          },
+          {
+            nombre: 'Cotizaciones ganadas',
+            icono: <TrophyOutlined />,
+            valor: `${cerradas.length ? Math.round((cerradas.filter((c) => c.resultado === 'Ganada').length / cerradas.length) * 100) : 0} %`,
+            detalle: `de ${cerradas.length} cerradas`,
+          },
+          {
+            nombre: 'Devoluciones',
+            valor: dev.length,
+            detalle: 'en vinculaciones',
+            icono: <RollbackOutlined />,
+          },
+        ]}
+      />
+      <div className="rejilla rejilla--dos">
+        <Panel titulo="Tiempo promedio por tramo">
+          <Barras dice="Tiempo promedio por tramo" barras={tramos} />
+        </Panel>
+        <Panel titulo="Embudo por valor">
+          <Barras dice="Valor por etapa del embudo" barras={embudo} />
+        </Panel>
+        <Panel titulo="Causas de las PQR">
+          <Barras dice="PQR por causa" barras={porCausa(casos)} />
+        </Panel>
+        <Panel titulo="Calidad del dato">
+          <Barras
+            dice="Calidad del dato"
+            max={100}
+            barras={calidad(e, clientes).map((c) => ({ ...c, texto: `${c.valor} %` }))}
+          />
+        </Panel>
+        {!!causas.length && (
+          <Panel titulo="Causas de devolución">
+            <Barras dice="Devoluciones por causa" barras={causas} />
+          </Panel>
+        )}
+      </div>
+    </Pagina>
+  );
+}
