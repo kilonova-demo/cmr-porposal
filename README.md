@@ -6,7 +6,7 @@ Propuesta de CRM con tecnología de Kilonova.
 |---|---|
 | `/` (raíz) | Maqueta del CRM, ya compilada |
 | `presentacion/` | Presentación para el cliente, 17 diapositivas |
-| `codigo-react/` | Código fuente de la maqueta (Vite, React 18, TypeScript y Ant Design 5) |
+| `codigo-react/` | Código fuente de la maqueta (Vite, React 18, TypeScript, Ant Design 5 y TanStack Query) |
 
 La maqueta usa datos ficticios. No tiene servidor, integraciones ni autenticación reales.
 

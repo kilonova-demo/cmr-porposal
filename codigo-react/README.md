@@ -13,6 +13,7 @@ npm run dev
 Abre en http://localhost:5192. Antes de presentar, recargue la página.
 
 ## Cómo se presenta
+
 - **Guía** (barra superior): ocho escenas, 46 minutos. «Preparar desde aquí» reinicia los datos y deja hecho lo anterior a la escena.
 - **Reloj simulado:** empieza el 7 de enero de 2027. Al adelantarlo, el CRM avisa, escala lo vencido y recibe las decisiones de Riesgos.
 - **Ocultar la barra:** botón «Ocultar». Alt+D la muestra de nuevo.
@@ -21,25 +22,34 @@ Abre en http://localhost:5192. Antes de presentar, recargue la página.
 - **Agentes:** se activan o desactivan en cada paso, en Flujos › Diseñador. Su informe es simulado.
 - Los datos viven en la pestaña del navegador. Cerrarla los borra.
 
-## Dónde está cada cosa
-| Carpeta | Contenido |
-|---|---|
-| `src/dominio/datos.ts` | Datos ficticios, flujo base y lista simulada |
-| `src/dominio/formulario.ts` | Campos y documentos por tipo de cliente |
-| `src/dominio/reglas.ts` | Validaciones, severidad, tiempos, pendientes y calidad del dato |
-| `src/dominio/acciones.ts` | Todo lo que cambia datos. Es el punto que reemplazaría una API |
-| `src/dominio/metas.ts` | Cálculo del avance de las metas |
-| `src/dominio/escenas.ts` | Guion de la demostración |
-| `src/dominio/api.ts` | Conexiones, eventos y contrato OpenAPI de ejemplo |
-| `src/estado/tienda.ts` | Estado y sesión |
-| `src/estado/archivos.ts` | Archivos propios cargados en la pestaña. No salen del equipo |
-| `src/componentes/` | Visor de documentos, listas con búsqueda, ayudas e informe del agente |
-| `src/paginas/` | Una página por módulo, y el portal del cliente |
+## Cómo está construida
+
+Vite 5, React 18, TypeScript estricto, Ant Design 5, react-router-dom 6 y TanStack Query 5.
+
+| Carpeta                  | Contenido                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `src/app/router.tsx`     | Rutas, todas dentro de `MainLayout`                                                     |
+| `src/providers/`         | Contextos: consultas, tema y sesión                                                     |
+| `src/layouts/`           | `MainLayout` (datos y barra de la demostración) y `CrmLayout` (menú, buscador y avisos) |
+| `src/theme/tokens.ts`    | Tokens de diseño. El bloque «Marca» concentra lo que cambia por cliente                 |
+| `src/theme/antdTheme.ts` | Ajustes de los componentes de Ant Design                                                |
+| `src/services/crmApi.ts` | Única puerta hacia los datos. Aquí se conecta el backend                                |
+| `src/services/mock/`     | Servidor simulado y archivos cargados en la pestaña                                     |
+| `src/hooks/useCrm.ts`    | Consultas (`useQuery`) y acciones (`useMutation`)                                       |
+| `src/domain/`            | Reglas, datos ficticios, formulario, guion y contrato OpenAPI de ejemplo                |
+| `src/components/`        | Componentes compartidos                                                                 |
+| `src/pages/`             | Una página por módulo, y el portal del cliente                                          |
+
+Reglas: cada componente tiene su CSS con clases BEM al lado, sin la propiedad `style`. Las páginas no llaman al servidor: usan `useEstado()` para leer y `await ejecutar('accion', ...datos)` para cambiar.
+
+Pendiente al conectar el backend: hoy una sola consulta trae todos los datos. Conviene separarla por recurso, con paginación.
 
 ## Roles y permisos (RBAC)
+
 La persona recibe un rol y el rol trae los permisos: ver, crear, editar, aprobar o exportar en cada módulo. El alcance limita la entidad y los datos sensibles. Se configura en Administración › Roles y permisos. Los controles son de pantalla: no hay servidor que los haga cumplir.
 
 ## Supuestos por validar con Corficolombiana
+
 - Campos del formulario y lista de documentos (falta contrastarlos con el formulario vigente).
 - Criterios de severidad SARLAFT y quién aprueba cada una.
 - Tiempos de cada tramo y de las PQR. Se cuentan en horas corridas, sin horario hábil ni festivos.
@@ -50,6 +60,7 @@ La persona recibe un rol y el rol trae los permisos: ver, crear, editar, aprobar
 - Precio especial: Gerencia aprueba la solicitud y Tesorería informa el precio. El CRM nunca lo fija (sección de precios del anexo).
 
 ## Aspecto visual
-- Los colores, sombras y radios están en `src/tema/global.css`. El bloque «Marca» concentra lo que cambia por cliente.
-- `src/tema/controles.css` ajusta los componentes de Ant Design.
+
+- Los colores, sombras y radios están en `src/theme/tokens.ts`. El bloque «Marca» concentra lo que cambia por cliente.
+- `src/theme/controles.css` ajusta los componentes de Ant Design.
 - Las tipografías van incluidas en el proyecto. No necesitan conexión.

@@ -1,1 +1,0 @@
-import{d as i}from"./react-D2eBtGPl.js";function m(e,s){const[a,n]=i(),o=t=>n(u=>{const r=new URLSearchParams(e==="ver"?void 0:u);return t?r.set(e,t):r.delete(e),r},{replace:!0});return[a.get(e)??s,o]}export{m as u};
