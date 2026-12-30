@@ -5,7 +5,8 @@ import {
   LockOutlined,
   RiseOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Form, Input, Select } from 'antd';
+import { Alert, Button, Checkbox, Form, Input } from 'antd';
+import { Selector } from '@/componentes/Selector';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -24,7 +25,7 @@ import { DialogoForma, listaDe, REQ } from '@/componentes/DialogoForma';
 import * as A from '@/dominio/acciones';
 import { CAUSAS_PQR } from '@/dominio/datos';
 import { fechaHora } from '@/dominio/formato';
-import { clienteDe, NOMBRE_ACTOR, plazoCaso, visibles } from '@/dominio/reglas';
+import { clienteDe, NOMBRE_ACTOR, plazoCaso, puede, visibles } from '@/dominio/reglas';
 import type { Caso, Estado } from '@/dominio/tipos';
 import { ejecutar, useEstado, useRol } from '@/estado/tienda';
 import './Servicio.css';
@@ -73,9 +74,11 @@ export function Servicio() {
       titulo="Servicio"
       subtitulo="Peticiones, quejas, reclamos y consultas."
       extra={
-        <Button type="primary" onClick={() => setNuevo(true)}>
-          Crear caso
-        </Button>
+        puede(e, rol, 'servicio:crear') && (
+          <Button type="primary" onClick={() => setNuevo(true)}>
+            Crear caso
+          </Button>
+        )
       }
     >
       <Cifras
@@ -102,7 +105,7 @@ export function Servicio() {
         <Panel
           titulo="Bandeja"
           extra={
-            <Select
+            <Selector
               className="filtros__lista"
               aria-label="Estado"
               value={estado}
@@ -165,15 +168,11 @@ export function Servicio() {
         }}
       >
         <Form.Item name="clienteId" label="Cliente" rules={REQ}>
-          <Select
-            showSearch
-            optionFilterProp="label"
-            options={clientes.map((c) => ({ value: c.id, label: c.nombre }))}
-          />
+          <Selector options={clientes.map((c) => ({ value: c.id, label: c.nombre }))} />
         </Form.Item>
         <CamposCaso />
         <Form.Item name="canal" label="Canal" rules={REQ}>
-          <Select options={listaDe(['Teléfono', 'Correo', 'WhatsApp Business', 'Presencial'])} />
+          <Selector options={listaDe(['Teléfono', 'Correo', 'WhatsApp Business', 'Presencial'])} />
         </Form.Item>
       </DialogoForma>
     </Pagina>
@@ -182,10 +181,10 @@ export function Servicio() {
 export const CamposCaso = () => (
   <>
     <Form.Item name="tipo" label="Tipo" rules={REQ}>
-      <Select options={listaDe(['Petición', 'Queja', 'Reclamo', 'Consulta'])} />
+      <Selector options={listaDe(['Petición', 'Queja', 'Reclamo', 'Consulta'])} />
     </Form.Item>
     <Form.Item name="causa" label="Tema" rules={REQ}>
-      <Select options={listaDe(CAUSAS_PQR)} />
+      <Selector options={listaDe(CAUSAS_PQR)} />
     </Form.Item>
     <Form.Item name="asunto" label="Asunto" rules={REQ}>
       <Input maxLength={80} />
@@ -206,7 +205,7 @@ export function CasoServicio() {
   const c = e.casos.find((x) => x.id === id);
   if (!c || !visibles(e, rol).some((x) => x.id === c.clienteId))
     return <Pagina titulo="Caso no disponible" volver={{ a: '/servicio', texto: 'Servicio' }} />;
-  const mio = c.responsable === rol && c.estado !== 'Cerrado';
+  const mio = c.responsable === rol && c.estado !== 'Cerrado' && puede(e, rol, 'servicio:editar');
   const guias = e.articulos.filter(
     (a) =>
       a.tema === 'Servicio' ||
@@ -331,7 +330,7 @@ export function CasoServicio() {
         }}
       >
         <Form.Item name="causa" label="Causa real" rules={REQ}>
-          <Select options={listaDe(CAUSAS_PQR)} />
+          <Selector options={listaDe(CAUSAS_PQR)} />
         </Form.Item>
         <Form.Item name="solucion" label="Solución para el cliente" rules={REQ}>
           <Input.TextArea rows={3} />

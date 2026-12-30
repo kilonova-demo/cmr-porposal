@@ -1,5 +1,6 @@
 import { AppstoreOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import { Input, Segmented, Select } from 'antd';
+import { Input, Segmented } from 'antd';
+import { Selector } from '@/componentes/Selector';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -51,7 +52,7 @@ export function Clientes() {
             onChange={(x) => setQ(x.target.value)}
             allowClear
           />
-          <Select
+          <Selector
             className="filtros__lista"
             allowClear
             placeholder="Todos los estados"
@@ -63,7 +64,7 @@ export function Clientes() {
               label: NOMBRE_ESTADO(value),
             }))}
           />
-          <Select
+          <Selector
             className="filtros__lista"
             allowClear
             placeholder="Todos los sectores"

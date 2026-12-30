@@ -1,13 +1,15 @@
 import './Cargando.css';
 
-/** Símbolo de ORION en movimiento. A pantalla completa solo al entrar. */
+/** Símbolo del CRM en movimiento. A pantalla completa solo al entrar. */
 export const Cargando = ({ texto, pantalla }: { texto: string; pantalla?: boolean }) => (
   <div className={`cargando ${pantalla ? 'cargando--pantalla' : ''}`} role="status">
-    <svg viewBox="0 0 70 70" aria-hidden>
-      <circle className="cargando__aro" cx="35" cy="35" r="26" />
-      <circle className="cargando__punto" cx="25" cy="43" r="3.4" />
-      <circle className="cargando__punto" cx="35" cy="35" r="4.4" />
-      <circle className="cargando__punto" cx="45" cy="27" r="3.4" />
+    <svg viewBox="0 0 64 64" aria-hidden>
+      <path
+        className="cargando__trazo"
+        pathLength={100}
+        d="M24 4h36v36a20 20 0 0 1-20 20H4V24A20 20 0 0 1 24 4z"
+      />
+      <path className="cargando__hoja" d="M28 20h16v8a16 16 0 0 1-16 16h-8v-8a16 16 0 0 1 8-16z" />
     </svg>
     {texto}
   </div>

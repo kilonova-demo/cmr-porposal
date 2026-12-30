@@ -1,4 +1,4 @@
-/* Controles de Ant Design con el sistema visual de ORION. Aquí solo va lo que no tiene token. */
+/* Controles de Ant Design con el sistema visual del CRM. Aquí solo va lo que no tiene token. */
 
 /* Botones */
 body .ant-btn {
@@ -179,6 +179,14 @@ body .ant-drawer .ant-drawer-title {
 }
 body .ant-modal .ant-modal-body {
   padding: 1.375rem 1.5rem 0.25rem;
+}
+/* Las confirmaciones usan el mismo aire que las demás ventanas */
+body .ant-modal.ant-modal-confirm .ant-modal-body {
+  padding: 1.5rem;
+}
+/* Sin botones al pie, el cuerpo cierra con el mismo aire de arriba */
+body .ant-modal .ant-modal-body:last-child {
+  padding-bottom: 1.5rem;
 }
 body .ant-modal .ant-modal-footer {
   margin: 0;

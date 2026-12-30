@@ -87,15 +87,14 @@
   margin-top: auto;
   padding: 1rem 0.5rem 0.5rem;
 }
-.marco__orion {
-  display: grid;
-  gap: 0.125rem;
+.marco__firma {
   color: #d5deff;
 }
-.marco__orion img {
-  width: 6.5rem;
-  height: auto;
-  margin: -0.75rem 0 0 -0.875rem;
+.marco__firma strong {
+  display: block;
+  color: #fff;
+  font: 600 1.375rem/1.2 var(--letra-titulo);
+  letter-spacing: -0.03em;
 }
 .marco__lienzo {
   position: relative;
@@ -201,13 +200,6 @@
   font-size: 0.8125rem;
   overflow-x: auto;
   white-space: nowrap;
-}
-.demo__marca {
-  padding: 0.125rem 0.6875rem;
-  border-radius: 0.625rem 0.1875rem 0.625rem 0.1875rem;
-  background: var(--deg-naranja);
-  color: #241400;
-  font-weight: 700;
 }
 .demo__quien.ant-select {
   width: 17rem;
@@ -316,4 +308,25 @@ body .demo .ant-btn-default:not(:disabled, .ant-btn-dangerous, .ant-btn-backgrou
 }
 .demo::-webkit-scrollbar {
   display: none;
+}
+
+/* Al guardar en PDF solo sale el contenido */
+@media print {
+  .demo,
+  .marco__lado,
+  .marco__barra,
+  .no-imprimir {
+    display: none !important;
+  }
+  .marco,
+  .marco__cuerpo,
+  .marco__lienzo {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    background: #fff !important;
+  }
+  .panel {
+    break-inside: avoid;
+  }
 }

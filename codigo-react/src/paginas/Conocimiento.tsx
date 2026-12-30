@@ -1,5 +1,6 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { Collapse, Input, Select } from 'antd';
+import { Collapse, Input } from 'antd';
+import { Selector } from '@/componentes/Selector';
 import { useState } from 'react';
 import { Etiqueta, Pagina, Panel } from '@/componentes/comunes';
 import { fecha, llano } from '@/dominio/formato';
@@ -30,7 +31,7 @@ export function Conocimiento() {
             onChange={(x) => setQ(x.target.value)}
             allowClear
           />
-          <Select
+          <Selector
             className="filtros__lista"
             allowClear
             placeholder="Todos los públicos"

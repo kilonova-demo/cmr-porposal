@@ -13,7 +13,25 @@ export type Modulo =
   | 'conocimiento'
   | 'reportes'
   | 'administracion';
-export type Permiso = Modulo | 'sensible';
+export type Accion = 'crear' | 'editar' | 'aprobar' | 'exportar';
+/** El módulo solo es verlo. Las acciones van aparte: «comercial:crear». */
+export type Permiso = Modulo | `${Modulo}:${Accion}` | 'sensible';
+
+/** RBAC: la persona recibe un rol y el rol trae los permisos. */
+export interface RolDefinido {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Los cinco roles de la demostración no se borran */
+  base?: boolean;
+}
+/** Resto del equipo. No inicia sesión en la demostración. */
+export interface Persona {
+  id: string;
+  nombre: string;
+  rol: string;
+  entidades: EntidadId[];
+}
 
 export interface Usuario {
   rol: Rol;
@@ -40,6 +58,8 @@ export interface Documento {
   fecha: number;
   estado: 'cargado' | 'aprobado' | 'devuelto';
   motivo?: string;
+  /** Lo cargó quien usa la maqueta. El contenido vive solo en su pestaña. */
+  propio?: boolean;
 }
 
 export interface ProductoCliente {
@@ -63,7 +83,33 @@ export interface SolicitudCupo {
   monto: number;
   producto: string;
   creada: number;
-  estado: 'En análisis en Riesgos' | 'Aprobada por Riesgos';
+  estado: 'En análisis en Riesgos' | 'En comité' | 'Aprobada' | 'Negada';
+  acta?: string;
+  comentario?: string;
+}
+
+/** Contrato marco, anexos, ISDA y Corfidiario, con estado y responsable (REQ-023). */
+export interface Contrato {
+  id: string;
+  clienteId: string;
+  productoId: string;
+  nombre: string;
+  estado: 'En elaboración' | 'En revisión' | 'Por firmar' | 'Firmado';
+  fecha: number;
+}
+
+/** Instrucción de un ordenante y su operación (REQ-038 a REQ-040). */
+export interface Operacion {
+  id: string;
+  clienteId: string;
+  productoId: string;
+  monto: number;
+  ordenante: string;
+  canal: string;
+  recibida: number;
+  estado: 'Instrucción recibida' | 'Confirmada' | 'Cumplida';
+  /** Número que devuelve el sistema transaccional */
+  referencia?: string;
 }
 
 export interface Autorizacion {
@@ -109,6 +155,14 @@ export interface NodoGrupo {
 
 export type EtapaOportunidad = 'Identificado' | 'Contactado' | 'Visita' | 'Propuesta';
 
+/** Primera validación, solo con nombre y documento. La completa se hace en la vinculación. */
+export interface RevisionListas {
+  estado: 'limpia' | 'posible' | 'pep';
+  persona?: string;
+  detalle: string;
+  fecha: number;
+}
+
 export interface Prospecto {
   id: string;
   nombre: string;
@@ -130,6 +184,9 @@ export interface Prospecto {
   productoId: string;
   medidas: boolean;
   proposito: string;
+  /** Autorizó el contacto comercial */
+  autoriza?: boolean;
+  listas?: RevisionListas;
   proxima?: { texto: string; fecha: string };
   perdida?: { motivo: string; fecha: number };
   clienteId?: string;
@@ -150,6 +207,8 @@ export interface PasoFlujo {
   /** El paso solo corre desde esta severidad. 1: siempre. */
   minSeveridad: 1 | 2 | 3;
   escala: Rol;
+  /** Un agente prepara el paso. La decisión es de la persona responsable. */
+  agente?: boolean;
 }
 
 export interface VersionFlujo {
@@ -294,15 +353,43 @@ export interface Articulo {
   versiones: { version: number; fecha: string; nota: string }[];
 }
 
+export interface Destinatario {
+  id: string;
+  tipo: 'cliente' | 'prospecto';
+  nombre: string;
+  estado: 'Enviado' | 'Abrió' | 'Respondió';
+}
 export interface Campana {
   id: string;
   nombre: string;
-  sector: string;
-  estado: 'Borrador' | 'Enviada';
+  objetivo: string;
+  canal: string;
+  mensaje: string;
+  publico: 'Clientes' | 'Prospectos' | 'Clientes y prospectos';
+  /** Segmento. Vacío: todos. */
+  sector?: string;
+  productoId?: string;
+  riesgo?: Cliente['riesgo'];
+  grupoId?: string;
+  /** Roles de la campaña */
+  gestiona: Rol[];
+  aprueba: Rol;
+  consulta: Rol[];
+  estado: 'Borrador' | 'Por aprobar' | 'Devuelta' | 'Aprobada' | 'Enviada';
+  comentario?: string;
+  por: string;
+  enviada?: number;
+  excluidos: number;
+  destinatarios: Destinatario[];
+  /** Cifras de una campaña anterior a la demostración */
+  historico?: Resultados;
+}
+export interface Resultados {
   enviados: number;
   aperturas: number;
   respuestas: number;
-  conversiones: number;
+  prospectos: number;
+  clientes: number;
 }
 
 export interface Integracion {
@@ -341,7 +428,11 @@ export interface Estado {
   ahora: number;
   consecutivo: number;
   usuarios: Usuario[];
-  permisos: Record<Rol, Permiso[]>;
+  roles: RolDefinido[];
+  equipo: Persona[];
+  permisos: Record<string, Permiso[]>;
+  /** Gráficas que cada rol eligió ver en Reportes */
+  tableros: Record<string, string[]>;
   clientes: Cliente[];
   grupo: NodoGrupo[];
   prospectos: Prospecto[];
@@ -356,6 +447,8 @@ export interface Estado {
   campanas: Campana[];
   integraciones: Integracion[];
   cupos: SolicitudCupo[];
+  contratos: Contrato[];
+  operaciones: Operacion[];
   auditoria: Evento[];
   avisos: Aviso[];
   metas: Meta[];

@@ -1,29 +1,20 @@
-import { CheckCircleFilled, WarningFilled } from '@ant-design/icons';
-import { Button, Checkbox, Form, Input, InputNumber, Tabs } from 'antd';
+import { CheckCircleFilled, DownloadOutlined, WarningFilled } from '@ant-design/icons';
+import { Button, Form, Input, InputNumber, Tabs } from 'antd';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
+import { NotaApi } from '@/componentes/Ayuda';
 import { Etiqueta, Pagina, Panel, Tabla } from '@/componentes/comunes';
 import { DialogoForma, REQ } from '@/componentes/DialogoForma';
 import * as A from '@/dominio/acciones';
-import { ENTIDADES } from '@/dominio/datos';
 import { fechaHora, llano } from '@/dominio/formato';
 import { conUnidad } from '@/dominio/metas';
-import { NOMBRE_ACTOR } from '@/dominio/reglas';
-import type { Evento, Integracion, Meta, Permiso, Rol } from '@/dominio/tipos';
+import { NOMBRE_ACTOR, puede } from '@/dominio/reglas';
+import type { Evento, Integracion, Meta } from '@/dominio/tipos';
 import { ejecutar, useEstado, useRol } from '@/estado/tienda';
+import { ApiEventos } from './ApiEventos';
+import { Roles, Usuarios } from './Roles';
+import { descargarCsv } from './descargar';
 import { useVista } from './usarVista';
-
-const PERMISOS: Record<Permiso, string> = {
-  clientes: 'Clientes',
-  comercial: 'Comercial',
-  vinculaciones: 'Vinculación',
-  flujos: 'Flujos',
-  servicio: 'Servicio',
-  conocimiento: 'Conocimiento',
-  reportes: 'Reportes',
-  administracion: 'Administración',
-  sensible: 'Ver datos sensibles',
-};
 
 export function Administracion() {
   const e = useEstado();
@@ -33,75 +24,15 @@ export function Administracion() {
   const [q, setQ] = useState('');
   const [meta, setMeta] = useState<Meta>();
   const escala = meta?.unidad === 'pesos' ? 1e6 : 1;
-  const roles = e.usuarios.map((u) => u.rol);
+  const edita = puede(e, rol, 'administracion:editar');
   return (
-    <Pagina
-      titulo="Administración"
-      subtitulo="Usuarios, permisos, metas, auditoría e integraciones."
-    >
+    <Pagina titulo="Administración" subtitulo="Usuarios, roles, metas, auditoría e integraciones.">
       <Tabs
         activeKey={vista}
         onChange={setVista}
         items={[
-          {
-            key: 'usuarios',
-            label: 'Usuarios',
-            children: (
-              <Panel titulo="Usuarios">
-                <Tabla
-                  rowKey="rol"
-                  dataSource={e.usuarios}
-                  columns={[
-                    { title: 'Nombre', dataIndex: 'nombre' },
-                    { title: 'Perfil', dataIndex: 'cargo' },
-                    {
-                      title: 'Entidades que ve',
-                      render: (_, u) => u.entidades.map((x) => ENTIDADES[x]).join(', '),
-                    },
-                    {
-                      title: 'Doble factor',
-                      render: () => (
-                        <Etiqueta tono="verde" icono={<CheckCircleFilled />}>
-                          Activo
-                        </Etiqueta>
-                      ),
-                    },
-                  ]}
-                />
-              </Panel>
-            ),
-          },
-          {
-            key: 'permisos',
-            label: 'Permisos',
-            children: (
-              <Panel
-                titulo="Permisos por perfil"
-                extra={<small>El cambio se aplica al instante y queda en la auditoría</small>}
-              >
-                <Tabla
-                  rowKey="p"
-                  dataSource={(Object.keys(PERMISOS) as Permiso[]).map((p) => ({ p }))}
-                  columns={[
-                    { title: 'Permiso', render: (_, x) => PERMISOS[x.p] },
-                    ...roles.map((r: Rol) => ({
-                      title: NOMBRE_ACTOR[r],
-                      render: (_: unknown, x: { p: Permiso }) => (
-                        <Checkbox
-                          checked={e.permisos[r].includes(x.p)}
-                          disabled={r === 'admin'}
-                          aria-label={`${PERMISOS[x.p]} para ${NOMBRE_ACTOR[r]}`}
-                          onChange={(ev) =>
-                            ejecutar((s) => A.cambiarPermiso(s, rol, r, x.p, ev.target.checked))
-                          }
-                        />
-                      ),
-                    })),
-                  ]}
-                />
-              </Panel>
-            ),
-          },
+          { key: 'usuarios', label: 'Usuarios', children: <Usuarios /> },
+          { key: 'permisos', label: 'Roles y permisos', children: <Roles /> },
           {
             key: 'metas',
             label: 'Metas',
@@ -126,6 +57,7 @@ export function Administracion() {
                       render: (_, m) => (
                         <Button
                           type="link"
+                          disabled={!edita}
                           onClick={() => setMeta(m)}
                           aria-label={`Cambiar ${m.nombre}`}
                         >
@@ -145,14 +77,35 @@ export function Administracion() {
               <Panel
                 titulo="Auditoría"
                 extra={
-                  <Input.Search
-                    className="filtros__buscar"
-                    placeholder="Persona, acción o cliente"
-                    aria-label="Buscar en la auditoría"
-                    allowClear
-                    value={q}
-                    onChange={(x) => setQ(x.target.value)}
-                  />
+                  <span className="con-ayuda">
+                    <Button
+                      icon={<DownloadOutlined />}
+                      onClick={() =>
+                        descargarCsv('auditoria.csv', [
+                          ['N.º', 'Fecha', 'Quién', 'Acción', 'Objeto', 'Detalle', 'Huella'],
+                          ...e.auditoria.map((x) => [
+                            x.n,
+                            new Date(x.fecha).toISOString(),
+                            x.por,
+                            x.accion,
+                            x.objeto,
+                            x.detalle ?? '',
+                            x.huella,
+                          ]),
+                        ])
+                      }
+                    >
+                      Exportar (CSV)
+                    </Button>
+                    <Input.Search
+                      className="filtros__buscar"
+                      placeholder="Persona, acción o cliente"
+                      aria-label="Buscar en la auditoría"
+                      allowClear
+                      value={q}
+                      onChange={(x) => setQ(x.target.value)}
+                    />
+                  </span>
                 }
               >
                 <p className="suave">
@@ -201,7 +154,10 @@ export function Administracion() {
                       title: 'Sistema',
                       render: (_, i) => (
                         <>
-                          {i.sistema}
+                          <span className="con-ayuda">
+                            {i.sistema}
+                            <NotaApi con={i.id} />
+                          </span>
                           <br />
                           <small>{i.uso}</small>
                         </>
@@ -231,6 +187,7 @@ export function Administracion() {
                         i.estado === 'Con errores' && (
                           <Button
                             size="small"
+                            disabled={!edita}
                             onClick={() => {
                               ejecutar((s) => A.reintentar(s, rol, i.id));
                               message.success('Novedades enviadas');
@@ -245,6 +202,7 @@ export function Administracion() {
               </Panel>
             ),
           },
+          { key: 'api', label: 'API y eventos', children: <ApiEventos /> },
         ]}
       />
       <DialogoForma<{ objetivo: number }>

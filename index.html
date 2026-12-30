@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CRM Corficolombiana · Maqueta</title>
     <meta name="robots" content="noindex" />
-    <link rel="icon" href="./img/ORION_favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./img/crm_simbolo.svg" type="image/svg+xml" />
     <style>
       .inicial {
         position: fixed;
@@ -14,38 +14,34 @@
         place-content: center;
         background: linear-gradient(160deg, #101c4d 0%, #2341ab 58%, #4f74f5 100%);
       }
-      .inicial circle:first-child {
-        transform-origin: center;
-        animation: inicial 1.4s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite;
+      .inicial path:first-child {
+        animation: inicial 1.6s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
       }
       @keyframes inicial {
         to {
-          transform: rotate(360deg);
+          stroke-dashoffset: -100;
         }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-Bkc5WQe8.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/antd-Dhuve6Hj.js">
-    <link rel="modulepreload" crossorigin href="./assets/react-CvYJPPct.js">
-    <link rel="stylesheet" crossorigin href="./assets/index--rUXjucN.css">
+    <script type="module" crossorigin src="./assets/index-DzRd4sLx.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/antd-BKrdCSd-.js">
+    <link rel="modulepreload" crossorigin href="./assets/react-D2eBtGPl.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-Ba4dVVlx.css">
   </head>
   <body>
     <div id="root">
       <div class="inicial" role="status" aria-label="Cargando">
-        <svg viewBox="0 0 70 70" width="72" height="72" fill="#fff">
-          <circle
-            cx="35"
-            cy="35"
-            r="26"
+        <svg viewBox="0 0 64 64" width="72" height="72" fill="#fff">
+          <path
             fill="none"
             stroke="#f39a2d"
-            stroke-width="9"
+            stroke-width="6"
             stroke-linecap="round"
-            stroke-dasharray="110 54"
+            stroke-dasharray="38 62"
+            pathLength="100"
+            d="M24 4h36v36a20 20 0 0 1-20 20H4V24A20 20 0 0 1 24 4z"
           />
-          <circle cx="25" cy="43" r="3.4" />
-          <circle cx="35" cy="35" r="4.4" />
-          <circle cx="45" cy="27" r="3.4" />
+          <path d="M28 20h16v8a16 16 0 0 1-16 16h-8v-8a16 16 0 0 1 8-16z" />
         </svg>
       </div>
     </div>

@@ -132,6 +132,7 @@ const GUION: ((e: Estado) => void)[] = [
     A.cerrarCotizacion(e, 'comercial', id, 'Ganada', 'Precio');
   },
   () => undefined,
+  () => undefined,
 ];
 
 export function prepararEscena(n: number): Estado {
@@ -147,17 +148,22 @@ export interface Escena {
   pasos: { texto: string; rol?: Rol; ruta: string; portal?: boolean }[];
   requisitos: string;
 }
-/** 45 minutos de recorrido. Quedan 15 de la hora para preguntas. */
+/** 46 minutos de recorrido. Quedan 14 de la hora para preguntas. */
 export const ESCENAS: Escena[] = [
   {
     titulo: 'Un prospecto se convierte en cliente',
-    minutos: 5,
-    requisitos: 'REQ-001, 003, 007',
+    minutos: 7,
+    requisitos: 'REQ-001, 003, 007, 018',
     pasos: [
       {
-        texto: 'En Inicio, muestre los pendientes de la gestión comercial.',
+        texto: 'Registre un prospecto: el CRM valida listas y PEP a la vista de todos.',
         rol: 'comercial',
-        ruta: '/inicio',
+        ruta: '/comercial',
+      },
+      {
+        texto: 'Marque varios prospectos y muévalos, reasígnelos o descártelos en grupo.',
+        rol: 'comercial',
+        ruta: '/comercial',
       },
       {
         texto: 'Lleve Andamar Energía a Propuesta y conviértala en cliente.',
@@ -168,11 +174,11 @@ export const ESCENAS: Escena[] = [
   },
   {
     titulo: 'El cliente se registra y carga documentos',
-    minutos: 7,
+    minutos: 6,
     requisitos: 'REQ-013 a 016, 049, 050',
     pasos: [
       {
-        texto: 'Ingrese al portal con doble factor y complete el formulario.',
+        texto: 'Ingrese con el código por correo o SMS, complete el formulario y vea cada archivo.',
         ruta: '/portal',
         portal: true,
       },
@@ -185,11 +191,11 @@ export const ESCENAS: Escena[] = [
   },
   {
     titulo: 'Listas, severidad, aprobación y firma',
-    minutos: 9,
+    minutos: 8,
     requisitos: 'REQ-011, 014, 017 a 022',
     pasos: [
       {
-        texto: 'Gestión comercial aprueba datos y documentos.',
+        texto: 'Gestión comercial abre los documentos, lee lo que preparó el agente y aprueba.',
         rol: 'comercial',
         ruta: '/vinculaciones',
       },
@@ -204,7 +210,7 @@ export const ESCENAS: Escena[] = [
   },
   {
     titulo: 'Ficha 360 y grupo económico',
-    minutos: 7,
+    minutos: 5,
     requisitos: 'REQ-004 a 006, 008 a 010, 032',
     pasos: [
       {
@@ -216,7 +222,7 @@ export const ESCENAS: Escena[] = [
   },
   {
     titulo: 'Cotización con precio de Tesorería',
-    minutos: 6,
+    minutos: 5,
     requisitos: 'REQ-034, 078, 079',
     pasos: [
       {
@@ -238,7 +244,7 @@ export const ESCENAS: Escena[] = [
   },
   {
     titulo: 'Una PQR de punta a punta',
-    minutos: 6,
+    minutos: 5,
     requisitos: 'REQ-044, 045',
     pasos: [
       {
@@ -255,10 +261,43 @@ export const ESCENAS: Escena[] = [
     ],
   },
   {
-    titulo: 'Cierre: arme un flujo en vivo',
-    minutos: 5,
-    requisitos: 'REQ-019, 025, 056, 057',
+    titulo: 'Una campaña con sus roles',
+    minutos: 4,
+    requisitos: 'REQ-051 a 053',
     pasos: [
+      {
+        texto: 'Cree la campaña, elija el segmento y quién la gestiona, la aprueba y la consulta.',
+        rol: 'comercial',
+        ruta: '/comercial?ver=campanas',
+      },
+      {
+        texto: 'Gerencia la aprueba.',
+        rol: 'gerencia',
+        ruta: '/comercial?ver=campanas',
+      },
+      {
+        texto: 'Envíela, adelante el reloj 1 día y muestre cuántos respondieron.',
+        rol: 'comercial',
+        ruta: '/comercial?ver=campanas',
+      },
+    ],
+  },
+  {
+    titulo: 'Cierre: roles, agentes y un flujo en vivo',
+    minutos: 6,
+    requisitos: 'REQ-019, 025, 056, 057, 065',
+    pasos: [
+      {
+        texto: 'Abra un rol, quite un permiso y muestre que la persona deja de ver esa acción.',
+        rol: 'admin',
+        ruta: '/administracion?ver=permisos',
+      },
+      {
+        texto:
+          'Agentes: elija un paso de validación y actívelo o desactívelo. Prepara el paso; la persona decide. La inteligencia la pone Kilonova.',
+        rol: 'admin',
+        ruta: '/flujos?vista=disenador',
+      },
       {
         texto:
           'Agregue el visto bueno de ALM, publique la versión y convierta otro prospecto para verla en uso.',

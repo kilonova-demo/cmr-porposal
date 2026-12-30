@@ -43,6 +43,23 @@ table{font-size:25px;line-height:1.25;color:var(--texto);width:100%}
 .alta p{font-size:32px;margin-top:20px}
 .grande .caja p{font-size:29px}
 .grande .caja h3{font-size:38px}
+.oscura .caja h3{color:#101c4d}
+.oscura .caja p{color:#3c4670}
+.oscura .caja.ambar{background:#f7b15c}
+.oscura .caja.ambar p{color:#101c4d}
+.columna{display:flex;flex-direction:column;gap:22px}
+.partida{display:flex;gap:56px;margin-top:40px}
+.pantalla{object-fit:contain;border-radius:24px}
+.recorte{object-fit:cover;border-radius:36px 12px 36px 12px}
+.cifra{font-family:'Familjen Grotesk',Arial,sans-serif;font-weight:600;line-height:1}
+.caja .cifra{font-size:130px;margin-top:0}
+.caja.cielo .cifra,.caja.lila .cifra{color:#101c4d}
+.tabla.roles{font-size:25px}
+.tabla.roles th,.tabla.roles td{padding:15px 18px}
+.tabla.junta{margin-top:28px;font-size:25px}
+.tabla.junta th,.tabla.junta td{padding:10px 16px}
+.columna.justa .caja{padding:20px 32px}
+.columna.justa .caja p{margin-top:6px}
 
 html,body{height:100%;overflow:hidden;background:#0b1438}
 body{position:fixed;inset:0;contain:strict}

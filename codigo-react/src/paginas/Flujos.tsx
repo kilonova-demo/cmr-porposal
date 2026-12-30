@@ -3,6 +3,7 @@ import {
   ArrowRightOutlined,
   DeleteOutlined,
   PlusOutlined,
+  RobotOutlined,
 } from '@ant-design/icons';
 import {
   Alert,
@@ -12,10 +13,12 @@ import {
   Input,
   InputNumber,
   Modal,
-  Select,
+  Switch,
   Tabs,
   Tooltip,
 } from 'antd';
+import { Ayuda } from '@/componentes/Ayuda';
+import { Selector } from '@/componentes/Selector';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,7 +33,7 @@ import {
 } from '@/componentes/comunes';
 import { DialogoForma, REQ } from '@/componentes/DialogoForma';
 import * as A from '@/dominio/acciones';
-import { fechaHora, numero } from '@/dominio/formato';
+import { fechaHora, numero, plural } from '@/dominio/formato';
 import {
   clienteDe,
   NOMBRE_ACTOR,
@@ -39,6 +42,8 @@ import {
   productoDe,
   revisarFlujo,
   visibles,
+  AGENTES,
+  puede,
 } from '@/dominio/reglas';
 import type {
   Actor,
@@ -333,7 +338,7 @@ function Disenador() {
   const e = useEstado();
   const rol = useRol();
   const { message } = useAvisos();
-  const edita = rol === 'admin';
+  const edita = puede(e, rol, 'flujos:editar');
   const vigente = e.flujo[0];
   const [pasos, setPasos] = useState<PasoFlujo[]>(() => structuredClone(vigente.pasos));
   const [sel, setSel] = useState<string>();
@@ -368,7 +373,8 @@ function Disenador() {
         <div className="panel__cabeza">
           <p>
             Vinculación de clientes, <strong>versión {vigente.version}</strong>
-            {cambio && ' con cambios sin publicar'}
+            {cambio && ' con cambios sin publicar'}.{' '}
+            {plural(pasos.filter((p) => p.agente).length, 'paso con agente', 'pasos con agente')}.
           </p>
           {edita && (
             <div className="acciones">
@@ -435,7 +441,25 @@ function Disenador() {
                         {NOMBRE_ACTOR[p.responsable]} · {p.horas} h
                         {p.minSeveridad > 1 ? ` · desde severidad ${p.minSeveridad}` : ''}
                       </small>
+                      {p.agente && !edita && (
+                        <Etiqueta tono="violeta" icono={<RobotOutlined />}>
+                          Con agente
+                        </Etiqueta>
+                      )}
                     </button>
+                    {edita && AGENTES[p.tipo] && (
+                      <label className="disenador__interruptor">
+                        <Switch
+                          size="small"
+                          checked={!!p.agente}
+                          onChange={(agente) =>
+                            setPasos(pasos.map((x) => (x.id === p.id ? { ...x, agente } : x)))
+                          }
+                          aria-label={`${AGENTES[p.tipo]!.nombre} en ${p.nombre}`}
+                        />
+                        <RobotOutlined /> {p.agente ? 'Agente activo' : 'Sin agente'}
+                      </label>
+                    )}
                     {edita && (
                       <div className="disenador__botones">
                         <Tooltip title="Mover antes">
@@ -512,7 +536,7 @@ function Disenador() {
                 />
               </Form.Item>
               <Form.Item label="Responsable" htmlFor="paso-rol">
-                <Select
+                <Selector
                   id="paso-rol"
                   value={paso.responsable}
                   disabled={!edita || ['registro', 'firma', 'notificacion'].includes(paso.tipo)}
@@ -536,16 +560,36 @@ function Disenador() {
                 />
               </Form.Item>
               <Form.Item label="Si se vence, escala a" htmlFor="paso-escala">
-                <Select
+                <Selector
                   id="paso-escala"
                   value={paso.escala}
                   onChange={(escala) => editar({ escala })}
                   options={roles(INTERNOS)}
                 />
               </Form.Item>
+              {AGENTES[paso.tipo] && (
+                <div className="disenador__agente">
+                  <Switch
+                    id="paso-agente"
+                    checked={!!paso.agente}
+                    onChange={(agente) => editar({ agente })}
+                    aria-describedby="paso-agente-hace"
+                  />
+                  <div>
+                    <label htmlFor="paso-agente">
+                      <strong>{AGENTES[paso.tipo]!.nombre}</strong>
+                    </label>
+                    <Ayuda
+                      dice="De dónde sale el agente"
+                      texto="La inteligencia la pone Kilonova y se adapta a los criterios de Corficolombiana. El agente prepara el paso; aprobar o rechazar sigue en manos de la persona responsable."
+                    />
+                    <small id="paso-agente-hace">{AGENTES[paso.tipo]!.hace}</small>
+                  </div>
+                </div>
+              )}
               {(paso.tipo === 'aprobacion' || paso.tipo === 'tarea') && (
                 <Form.Item label="Se ejecuta" htmlFor="paso-sev">
-                  <Select
+                  <Selector
                     id="paso-sev"
                     value={paso.minSeveridad}
                     onChange={(minSeveridad) => editar({ minSeveridad })}

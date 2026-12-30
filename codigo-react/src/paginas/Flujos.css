@@ -51,3 +51,30 @@
 .disenador__agregar.ant-btn {
   align-self: center;
 }
+.disenador__abrir .etiqueta {
+  margin-top: 0.375rem;
+}
+.disenador__agente {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
+  background: linear-gradient(130deg, #dfe7ff, #ece2ff);
+}
+.disenador__agente small {
+  display: block;
+}
+.disenador__agente .ayuda {
+  margin-left: 0.5rem;
+}
+.disenador__interruptor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.75rem 0.25rem 0.75rem 0.25rem;
+  background: linear-gradient(130deg, #e6ecff, #f0e8ff);
+  font-size: 0.875rem;
+  cursor: pointer;
+}

@@ -1,22 +1,31 @@
 import {
   ClockCircleOutlined,
   DownloadOutlined,
+  FilePdfOutlined,
   RollbackOutlined,
+  SettingOutlined,
   TeamOutlined,
   TrophyOutlined,
 } from '@ant-design/icons';
-import { Button } from 'antd';
+import { Button, Form } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { NotaApi } from '@/componentes/Ayuda';
 import { Barras, Cifras, Pagina, Panel } from '@/componentes/comunes';
+import { DialogoForma, listaDe, REQ } from '@/componentes/DialogoForma';
+import { Selector } from '@/componentes/Selector';
+import { configurarTablero } from '@/dominio/acciones';
 import { ETAPAS_OPORTUNIDAD } from '@/dominio/datos';
 import { duracion, HORA, millones, plural } from '@/dominio/formato';
 import { oportunidades } from '@/dominio/metas';
-import { calidad, clienteDe, productoDe, visibles } from '@/dominio/reglas';
-import { useEstado, useRol } from '@/estado/tienda';
+import { calidad, clienteDe, productoDe, puede, visibles } from '@/dominio/reglas';
+import { ejecutar, useEstado, useRol } from '@/estado/tienda';
+import { descargarCsv } from './descargar';
 import { porCausa } from './Servicio';
 
 export function Reportes() {
   const e = useEstado();
   const rol = useRol();
+  const [arma, setArma] = useState(false);
   const clientes = visibles(e, rol);
   const ids = new Set(clientes.map((c) => c.id));
   const vin = e.vinculaciones.filter((v) => ids.has(v.clienteId));
@@ -55,9 +64,7 @@ export function Reportes() {
   const cerradas = e.cotizaciones.filter((c) => c.resultado !== 'Vigente');
 
   const exportar = () => {
-    const fila = (l: (string | number)[]) =>
-      l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';');
-    const csv = [
+    descargarCsv('vinculaciones-por-tramo.csv', [
       ['Vinculación', 'Cliente', 'Producto', 'Severidad', 'Estado', 'Tramo', 'Horas'],
       ...vin.flatMap((v) =>
         v.tramos.map((t) => [
@@ -70,24 +77,47 @@ export function Reportes() {
           ((t.hasta - t.desde) / HORA).toFixed(1).replace('.', ','),
         ]),
       ),
-    ]
-      .map(fila)
-      .join('\r\n');
-    const url = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv' }));
-    Object.assign(document.createElement('a'), {
-      href: url,
-      download: 'vinculaciones-por-tramo.csv',
-    }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    ]);
   };
+  const graficas: Record<string, ReactNode> = {
+    'Tiempo promedio por tramo': <Barras dice="Tiempo promedio por tramo" barras={tramos} />,
+    'Embudo por valor': <Barras dice="Valor por etapa del embudo" barras={embudo} />,
+    'Causas de las PQR': <Barras dice="PQR por causa" barras={porCausa(casos)} />,
+    'Calidad del dato': (
+      <Barras
+        dice="Calidad del dato"
+        max={100}
+        barras={calidad(e, clientes).map((c) => ({ ...c, texto: `${c.valor} %` }))}
+      />
+    ),
+    'Causas de devolución': causas.length ? (
+      <Barras dice="Devoluciones por causa" barras={causas} />
+    ) : (
+      <p className="vacio">Todavía no hay devoluciones.</p>
+    ),
+  };
+  const elegidas = e.tableros[rol] ?? Object.keys(graficas);
   return (
     <Pagina
       titulo="Reportes"
       subtitulo="Tablero gerencial con los datos de la demostración."
       extra={
-        <Button icon={<DownloadOutlined />} onClick={exportar}>
-          Exportar tiempos (CSV)
-        </Button>
+        <span className="con-ayuda no-imprimir">
+          <NotaApi con="powerbi" />
+          <Button icon={<SettingOutlined />} onClick={() => setArma(true)}>
+            Configurar tablero
+          </Button>
+          {puede(e, rol, 'reportes:exportar') && (
+            <>
+              <Button icon={<DownloadOutlined />} onClick={exportar}>
+                Exportar tiempos (CSV)
+              </Button>
+              <Button icon={<FilePdfOutlined />} onClick={() => print()}>
+                Guardar en PDF
+              </Button>
+            </>
+          )}
+        </span>
       }
     >
       <Cifras
@@ -118,28 +148,24 @@ export function Reportes() {
         ]}
       />
       <div className="rejilla rejilla--dos">
-        <Panel titulo="Tiempo promedio por tramo">
-          <Barras dice="Tiempo promedio por tramo" barras={tramos} />
-        </Panel>
-        <Panel titulo="Embudo por valor">
-          <Barras dice="Valor por etapa del embudo" barras={embudo} />
-        </Panel>
-        <Panel titulo="Causas de las PQR">
-          <Barras dice="PQR por causa" barras={porCausa(casos)} />
-        </Panel>
-        <Panel titulo="Calidad del dato">
-          <Barras
-            dice="Calidad del dato"
-            max={100}
-            barras={calidad(e, clientes).map((c) => ({ ...c, texto: `${c.valor} %` }))}
-          />
-        </Panel>
-        {!!causas.length && (
-          <Panel titulo="Causas de devolución">
-            <Barras dice="Devoluciones por causa" barras={causas} />
+        {elegidas.map((g) => (
+          <Panel titulo={g} key={g}>
+            {graficas[g]}
           </Panel>
-        )}
+        ))}
       </div>
+      <DialogoForma<{ graficas: string[] }>
+        titulo="Configurar tablero"
+        boton="Guardar"
+        abierto={arma}
+        alCerrar={() => setArma(false)}
+        inicial={{ graficas: elegidas }}
+        alGuardar={(v) => ejecutar((x) => configurarTablero(x, rol, rol, v.graficas))}
+      >
+        <Form.Item name="graficas" label="Gráficas, en el orden en que las quiere ver" rules={REQ}>
+          <Selector mode="multiple" options={listaDe(Object.keys(graficas))} />
+        </Form.Item>
+      </DialogoForma>
     </Pagina>
   );
 }

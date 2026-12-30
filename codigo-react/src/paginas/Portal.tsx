@@ -13,11 +13,14 @@ import {
   Input,
   InputNumber,
   Modal,
-  Select,
   Steps,
   Tabs,
   Upload,
 } from 'antd';
+import { NotaApi } from '@/componentes/Ayuda';
+import { VerDocumento } from '@/componentes/Visor';
+import { guardarArchivo } from '@/estado/archivos';
+import { Selector } from '@/componentes/Selector';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
 import { DobleFactor, Etiqueta, Pagina, Panel, Tabla } from '@/componentes/comunes';
@@ -237,17 +240,21 @@ function Tramite({ c, v }: { c: Cliente; v: Vinculacion }) {
         <Alert
           type="info"
           showIcon
-          message="No tiene que hacer nada por ahora. Le avisaremos cuando pueda firmar."
+          message="No tiene que hacer nada por ahora"
+          description="Cuando pueda firmar, le enviaremos un correo y un SMS con el enlace."
         />
       )}
       {p?.tipo === 'firma' && (
-        <Panel titulo="Documentos para firmar">
+        <Panel titulo="Documentos para firmar" extra={<NotaApi con="autentic" />}>
           <ul className="renglones">
             {contratos.map((x) => (
               <li key={x}>
-                <span>
-                  <FileTextOutlined /> {x}
+                <span className="renglones__texto">
+                  <strong>
+                    <FileTextOutlined /> {x}
+                  </strong>
                 </span>
+                <VerDocumento cliente={c} tipo={x} archivo={`${x}.pdf`} />
                 <Etiqueta tono="azul">Por firmar</Etiqueta>
               </li>
             ))}
@@ -292,7 +299,7 @@ const Entrada = ({ campo }: { campo: Campo }) => (
     ]}
   >
     {campo.tipo === 'lista' ? (
-      <Select options={listaDe(campo.ops!)} />
+      <Selector options={listaDe(campo.ops!)} />
     ) : campo.tipo === 'monto' ? (
       <InputNumber<number>
         min={0}
@@ -349,17 +356,20 @@ function Asistente({ c, v }: { c: Cliente; v: Vinculacion }) {
     <Panel
       titulo={pasos[n].titulo}
       extra={
-        <Button
-          size="small"
-          type="dashed"
-          onClick={() => {
-            ejecutar((x) => completarEjemplo(x, c.id));
-            setVuelta(vuelta + 1);
-            message.success('Formulario completo con datos ficticios');
-          }}
-        >
-          Demo: llenar todo
-        </Button>
+        <span className="con-ayuda">
+          <NotaApi con="formulario" />
+          <Button
+            size="small"
+            type="dashed"
+            onClick={() => {
+              ejecutar((x) => completarEjemplo(x, c.id));
+              setVuelta(vuelta + 1);
+              message.success('Formulario completo con datos ficticios');
+            }}
+          >
+            Llenar con datos de ejemplo
+          </Button>
+        </span>
       }
     >
       <Steps
@@ -552,7 +562,7 @@ function Socios({ c }: { c: Cliente }) {
           <Input />
         </Form.Item>
         <Form.Item name="rol" label="Relación" rules={REQ}>
-          <Select
+          <Selector
             options={listaDe([
               'Representante legal',
               'Accionista',
@@ -586,10 +596,13 @@ function Cargas({ c, v }: { c: Cliente; v: Vinculacion }) {
       message.error('Use un archivo PDF, JPG o PNG');
     else if (a.size > 10 * 1024 * 1024) message.error('El archivo supera los 10 MB');
     else {
-      ejecutar((x) => A.cargarDocumento(x, 'cliente', c.id, tipo, a.name), { sinReloj: true });
+      guardarArchivo(c.id, tipo, a);
+      ejecutar((x) => A.cargarDocumento(x, 'cliente', c.id, tipo, a.name, true), {
+        sinReloj: true,
+      });
       message.success('Documento cargado');
     }
-    // La maqueta solo guarda el nombre: el archivo nunca sale del equipo
+    // El archivo queda en la memoria de la pestaña para verlo: nunca sale del equipo
     return false;
   };
   return (
@@ -618,6 +631,15 @@ function Cargas({ c, v }: { c: Cliente; v: Vinculacion }) {
                   <Etiqueta tono={x.estado === 'devuelto' ? 'ambar' : 'verde'}>
                     {x.estado === 'devuelto' ? 'Devuelto' : 'Cargado'}
                   </Etiqueta>
+                )}
+                {x && (
+                  <VerDocumento
+                    cliente={c}
+                    tipo={d}
+                    archivo={x.archivo}
+                    propio={x.propio}
+                    cargado={x.fecha}
+                  />
                 )}
                 <Upload
                   accept=".pdf,.jpg,.jpeg,.png"

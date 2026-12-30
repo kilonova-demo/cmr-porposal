@@ -1,12 +1,22 @@
 import { aMs, DIA, HORA } from './formato';
-import type { Cliente, Estado, PasoFlujo, Relacion, Vinculacion, Meta } from './tipos';
+import type { Cliente, Estado, Meta, PasoFlujo, Prospecto, Relacion, Vinculacion } from './tipos';
 
 /** Todas las personas, empresas, cifras y documentos son ficticios. */
 const INICIO = Date.parse('2027-01-07T09:00:00-05:00');
 
 export const ENTIDADES = { matriz: 'Corficolombiana', filial: 'Filial de demostración' } as const;
 export const ETAPAS_OPORTUNIDAD = ['Identificado', 'Contactado', 'Visita', 'Propuesta'] as const;
-export const CANALES = ['Correo', 'WhatsApp Business', 'Teléfono', 'Visita', 'Referido', 'Evento'];
+export const CANALES = [
+  'Correo',
+  'WhatsApp Business',
+  'Teléfono',
+  'Visita',
+  'Referido',
+  'Evento',
+  'Campaña',
+];
+/** Prospectos abiertos que puede llevar cada persona. Es un supuesto. */
+export const TOPE_PROSPECTOS = 50;
 export const CAUSAS_DEVOLUCION = [
   'Documento ilegible',
   'Documento vencido',
@@ -39,6 +49,9 @@ export const LISTA_SIMULADA = [
   },
 ];
 
+/** Personas expuestas políticamente que devuelve el servicio simulado. */
+export const PEP_SIMULADA = [{ persona: 'Gloria Mejía Rey', cargo: 'Cargo público (simulado)' }];
+
 export const FLUJO_BASE: PasoFlujo[] = [
   {
     id: 'p1',
@@ -59,6 +72,7 @@ export const FLUJO_BASE: PasoFlujo[] = [
     horas: 8,
     minSeveridad: 1,
     escala: 'gerencia',
+    agente: true,
   },
   {
     id: 'p3',
@@ -247,7 +261,7 @@ const METAS: Meta[] = [
     id: 'embudo',
     rol: 'comercial',
     nombre: 'Valor de su embudo',
-    objetivo: 40_000_000_000,
+    objetivo: 80_000_000_000,
     unidad: 'pesos',
     ruta: '/comercial',
   },
@@ -363,6 +377,69 @@ const METAS: Meta[] = [
   },
 ];
 
+const EMPRESAS = ['Velmora', 'Nubarena', 'Solvara', 'Marelva', 'Tundama Azul', 'Cerro Lumbre'];
+const RAMOS: [string, string, string][] = [
+  ['Alimentos', 'Agroindustria', 'cdt'],
+  ['Transportes', 'Transporte y logística', 'forward'],
+  ['Constructora', 'Infraestructura', 'corfidiario'],
+  ['Energías', 'Energía', 'swap'],
+  ['Clínica', 'Salud', 'cdt'],
+  ['Hilados', 'Manufactura', 'forward'],
+  ['Hoteles', 'Turismo', 'corfidiario'],
+  ['Químicos', 'Manufactura', 'forward'],
+  ['Viveros', 'Agroindustria', 'cdt'],
+  ['Puertos', 'Infraestructura portuaria', 'swap'],
+  ['Metales', 'Manufactura', 'corfidiario'],
+];
+const NOMBRES = [
+  'Lucía',
+  'Mateo',
+  'Sara',
+  'Emilio',
+  'Antonia',
+  'Bruno',
+  'Julieta',
+  'Simón',
+  'Elisa',
+];
+const APELLIDOS = ['Lozano', 'Arrieta', 'Becerra', 'Cuéllar', 'Pineda', 'Sotelo', 'Urrea'];
+const SEDES = ['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Bucaramanga', 'Pereira', 'Cartagena'];
+const TAREAS = ['Llamar para confirmar interés', 'Enviar la presentación', 'Agendar la visita'];
+/** Volumen para ver el tablero lleno. Los primeros son de Gestión comercial. */
+const deVolumen = (): Prospecto[] =>
+  Array.from({ length: 63 }, (_, i) => {
+    const [ramo, sector, productoId] = RAMOS[i % RAMOS.length];
+    const nombre = `${ramo} ${EMPRESAS[Math.floor(i / RAMOS.length)]} S.A.S.`;
+    const contacto = `${NOMBRES[i % 9]} ${APELLIDOS[i % 7]}`;
+    const n = (i * 7) % 20;
+    const etapa = ETAPAS_OPORTUNIDAD[n < 9 ? 0 : n < 14 ? 1 : n < 18 ? 2 : 3];
+    const dia = String(12 + (i % 16)).padStart(2, '0');
+    return {
+      id: `v${i + 1}`,
+      nombre,
+      tipo: 'juridica',
+      tipoDoc: 'NIT',
+      documento: nit(`9005558${String(i + 1).padStart(2, '0')}`),
+      contacto,
+      correo: `contacto${i + 1}@ejemplo.test`,
+      telefono: `601 555 0${200 + i}`,
+      ciudad: SEDES[i % 7],
+      sector,
+      canal: CANALES[i % 6],
+      etapa,
+      probabilidad: { Identificado: 10, Contactado: 30, Visita: 60, Propuesta: 75 }[etapa],
+      valor: (3 + ((i * 5) % 13)) * 100_000_000,
+      fechaEsperada: `2027-0${2 + (i % 5)}-${dia}`,
+      responsable: i < 43 ? 'Camila Torres' : 'Felipe Marín',
+      entidad: 'matriz',
+      productoId,
+      medidas: false,
+      proposito: 'Conocer las opciones de inversión y cobertura',
+      autoriza: i % 6 !== 5,
+      proxima: i % 3 ? { texto: TAREAS[i % 3], fecha: `2027-01-${dia}` } : undefined,
+    };
+  });
+
 export function estadoInicial(): Estado {
   return {
     ahora: INICIO,
@@ -399,37 +476,102 @@ export function estadoInicial(): Estado {
         entidades: ['matriz', 'filial'],
       },
     ],
+    roles: [
+      {
+        id: 'comercial',
+        nombre: 'Comercial',
+        descripcion: 'Prospecta, cotiza y acompaña la vinculación',
+        base: true,
+      },
+      {
+        id: 'cumplimiento',
+        nombre: 'Cumplimiento',
+        descripcion: 'Revisa listas, severidad y alertas',
+        base: true,
+      },
+      {
+        id: 'gerencia',
+        nombre: 'Gerencia',
+        descripcion: 'Aprueba campañas, precios y casos de mayor riesgo',
+        base: true,
+      },
+      {
+        id: 'servicio',
+        nombre: 'Servicio al cliente',
+        descripcion: 'Atiende peticiones, quejas y reclamos',
+        base: true,
+      },
+      {
+        id: 'admin',
+        nombre: 'Administración',
+        descripcion: 'Configura el CRM. No gestiona clientes ni aprueba',
+        base: true,
+      },
+    ],
+    equipo: [
+      { id: 'u1', nombre: 'Felipe Marín', rol: 'comercial', entidades: ['matriz'] },
+      { id: 'u2', nombre: 'Teresa Aldana', rol: 'comercial', entidades: ['matriz'] },
+      { id: 'u3', nombre: 'Gonzalo Pabón', rol: 'cumplimiento', entidades: ['matriz', 'filial'] },
+      { id: 'u4', nombre: 'Ruth Zárate', rol: 'servicio', entidades: ['matriz'] },
+    ],
+    tableros: {},
     permisos: {
       comercial: [
         'clientes',
+        'clientes:editar',
         'comercial',
+        'comercial:crear',
+        'comercial:editar',
         'vinculaciones',
+        'vinculaciones:editar',
         'servicio',
+        'servicio:crear',
         'conocimiento',
         'reportes',
+        'reportes:exportar',
         'sensible',
       ],
-      cumplimiento: ['clientes', 'vinculaciones', 'flujos', 'conocimiento', 'reportes', 'sensible'],
+      cumplimiento: [
+        'clientes',
+        'vinculaciones',
+        'vinculaciones:editar',
+        'vinculaciones:aprobar',
+        'flujos',
+        'conocimiento',
+        'reportes',
+        'reportes:exportar',
+        'sensible',
+      ],
       gerencia: [
         'clientes',
+        'clientes:editar',
         'comercial',
+        'comercial:editar',
+        'comercial:aprobar',
         'vinculaciones',
+        'vinculaciones:editar',
+        'vinculaciones:aprobar',
         'flujos',
         'servicio',
+        'servicio:editar',
         'conocimiento',
         'reportes',
+        'reportes:exportar',
         'sensible',
       ],
-      servicio: ['clientes', 'servicio', 'conocimiento'],
+      servicio: ['clientes', 'servicio', 'servicio:crear', 'servicio:editar', 'conocimiento'],
       admin: [
         'clientes',
         'comercial',
         'vinculaciones',
         'flujos',
+        'flujos:editar',
         'servicio',
         'conocimiento',
         'reportes',
+        'reportes:exportar',
         'administracion',
+        'administracion:editar',
       ],
     },
     productos: [
@@ -858,7 +1000,16 @@ export function estadoInicial(): Estado {
         medidas: false,
         proposito: 'Colocar excedentes',
       },
-    ],
+      ...deVolumen(),
+    ].map((p) => ({
+      autoriza: true,
+      listas: {
+        estado: 'limpia' as const,
+        detalle: 'Sin coincidencias',
+        fecha: INICIO - 5 * DIA,
+      },
+      ...(p as Prospecto),
+    })),
     vinculaciones: [
       {
         id: 'VIN-0098',
@@ -1146,22 +1297,36 @@ export function estadoInicial(): Estado {
       {
         id: 'c1',
         nombre: 'Cobertura cambiaria 2027',
-        sector: 'Todos',
+        objetivo: 'Presentar el forward a empresas que operan en moneda extranjera',
+        canal: 'Correo',
+        mensaje: 'Proteja su operación de los cambios del dólar. Hablemos de su caso.',
+        publico: 'Clientes y prospectos',
+        productoId: 'forward',
+        gestiona: ['comercial'],
+        aprueba: 'gerencia',
+        consulta: ['admin'],
         estado: 'Borrador',
-        enviados: 0,
-        aperturas: 0,
-        respuestas: 0,
-        conversiones: 0,
+        por: 'Camila Torres',
+        excluidos: 0,
+        destinatarios: [],
       },
       {
         id: 'c2',
         nombre: 'Renovación de CDT',
-        sector: 'Todos',
+        objetivo: 'Renovar los CDT que vencen en el trimestre',
+        canal: 'Correo',
+        mensaje: 'Su CDT está por vencer. Conozca las condiciones para renovarlo.',
+        publico: 'Clientes',
+        productoId: 'cdt',
+        gestiona: ['comercial'],
+        aprueba: 'gerencia',
+        consulta: ['admin'],
         estado: 'Enviada',
-        enviados: 42,
-        aperturas: 29,
-        respuestas: 11,
-        conversiones: 5,
+        por: 'Camila Torres',
+        enviada: INICIO - 21 * DIA,
+        excluidos: 3,
+        destinatarios: [],
+        historico: { enviados: 42, aperturas: 29, respuestas: 11, prospectos: 8, clientes: 5 },
       },
     ],
     integraciones: [
@@ -1245,6 +1410,45 @@ export function estadoInicial(): Estado {
       },
     ],
     cupos: [],
+    contratos: [
+      {
+        id: 'k1',
+        clienteId: 'andamar-puertos',
+        productoId: 'forward',
+        nombre: 'Contrato marco',
+        estado: 'Firmado',
+        fecha: INICIO - 200 * DIA,
+      },
+      {
+        id: 'k2',
+        clienteId: 'andamar-puertos',
+        productoId: 'forward',
+        nombre: 'Anexo de derivados',
+        estado: 'Firmado',
+        fecha: INICIO - 198 * DIA,
+      },
+      {
+        id: 'k3',
+        clienteId: 'textiles-nubia',
+        productoId: 'cdt',
+        nombre: 'Reglamento de CDT',
+        estado: 'En revisión',
+        fecha: INICIO - DIA,
+      },
+    ],
+    operaciones: [
+      {
+        id: 'OPE-0081',
+        clienteId: 'andamar-puertos',
+        productoId: 'forward',
+        monto: 300_000,
+        ordenante: 'Nadia Romero Gil',
+        canal: 'Correo',
+        recibida: INICIO - 20 * HORA,
+        estado: 'Confirmada',
+        referencia: 'CAL-771042',
+      },
+    ],
     auditoria: [],
     avisos: [],
   };

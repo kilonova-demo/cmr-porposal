@@ -25,7 +25,7 @@ import {
   TrophyOutlined,
   WarningFilled,
 } from '@ant-design/icons';
-import { Button, Input, Table, Timeline, Tooltip, type TableProps } from 'antd';
+import { Button, Input, Segmented, Table, Timeline, Tooltip, type TableProps } from 'antd';
 import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { duracion, fechaHora } from '@/dominio/formato';
@@ -96,6 +96,12 @@ const ICONOS: Record<string, ReactNode> = {
   'Personas relacionadas': <TeamOutlined />,
   'Personas y empresas relacionadas': <TeamOutlined />,
   Usuarios: <TeamOutlined />,
+  Roles: <TeamOutlined />,
+  Contratos: <FileTextOutlined />,
+  Operaciones: <DollarOutlined />,
+  'API del CRM': <ApartmentOutlined />,
+  'Eventos que envía': <BellOutlined />,
+  'Últimos envíos': <HistoryOutlined />,
   'Permisos por perfil': <SafetyOutlined />,
   'Metas por perfil': <TrophyOutlined />,
   Auditoría: <AuditOutlined />,
@@ -353,7 +359,8 @@ export const Verificacion = ({
 );
 
 const nuevoCodigo = () => String(Math.floor(100000 + Math.random() * 900000));
-/** Segundo factor simulado: el código aparece en pantalla porque no hay una aplicación autenticadora real. */
+const MEDIOS = { correo: 'correo', sms: 'SMS' } as const;
+/** Código de un solo uso, simulado: aparece en pantalla porque no se envía ningún mensaje. */
 export function DobleFactor({
   alVerificar,
   boton = 'Verificar',
@@ -362,6 +369,7 @@ export function DobleFactor({
   boton?: string;
 }) {
   const [codigo, setCodigo] = useState(nuevoCodigo);
+  const [medio, setMedio] = useState<keyof typeof MEDIOS>('correo');
   const [valor, setValor] = useState('');
   const [error, setError] = useState('');
   const [intentos, setIntentos] = useState(3);
@@ -387,8 +395,24 @@ export function DobleFactor({
       }}
     >
       <p>
-        <SafetyOutlined /> Escriba el código de 6 dígitos de su aplicación autenticadora.
+        <SafetyOutlined /> Enviamos un código de 6 dígitos a{' '}
+        <strong>{medio === 'correo' ? 'm•••••@ejemplo.test' : '••• ••• 42 18'}</strong>.
       </p>
+      <Segmented<keyof typeof MEDIOS>
+        block
+        aria-label="Cómo recibir el código"
+        value={medio}
+        onChange={(m) => {
+          setMedio(m);
+          setCodigo(nuevoCodigo());
+          setValor('');
+          setError('');
+        }}
+        options={[
+          { value: 'correo', label: 'Por correo' },
+          { value: 'sms', label: 'Por SMS' },
+        ]}
+      />
       <Input.OTP
         key={`${codigo}-${intentos}`}
         length={6}
@@ -405,7 +429,7 @@ export function DobleFactor({
         </p>
       )}
       <p className="doble-factor__demo">
-        <small>Código simulado para la demostración</small>
+        <small>Código simulado. No enviamos ningún {MEDIOS[medio]}</small>
         <br />
         <span className="doble-factor__codigo">{codigo}</span>
       </p>

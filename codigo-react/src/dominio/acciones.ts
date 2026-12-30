@@ -1,10 +1,13 @@
+import { LISTA_SIMULADA, PEP_SIMULADA, TOPE_PROSPECTOS } from './datos';
 import { FINALIDADES } from './formulario';
-import { aMs, fecha, HORA, numero, pesos } from './formato';
+import { aMs, DIA, fecha, HORA, llano, numero, pesos, plural } from './formato';
 import {
+  audiencia,
   clienteDe,
   documentosExigidos,
   enLista,
   NOMBRE_ACTOR,
+  nombreRol,
   pasoActual,
   plazo,
   plazoCaso,
@@ -17,11 +20,16 @@ import type {
   Actor,
   AlertaSarlaft,
   Aviso,
+  Campana,
   Caso,
+  Contrato,
   Cotizacion,
   Estado,
+  Operacion,
   PasoCaso,
   PasoFlujo,
+  Permiso,
+  Persona,
   Prospecto,
   Relacion,
   Rol,
@@ -82,6 +90,42 @@ export function moverProspecto(e: Estado, actor: Actor, id: string, etapa: Prosp
   p.etapa = etapa;
   p.probabilidad = { Identificado: 10, Contactado: 30, Visita: 60, Propuesta: 75 }[etapa];
 }
+const abiertosDe = (e: Estado, nombre: string) =>
+  e.prospectos.filter((p) => p.responsable === nombre && !p.perdida && !p.clienteId).length;
+/** Cuántos prospectos más puede recibir una persona. */
+export const cabenEn = (e: Estado, nombre: string) =>
+  Math.max(0, TOPE_PROSPECTOS - abiertosDe(e, nombre));
+/** Reasigna los que quepan en el tope y devuelve cuántos pasaron. */
+export function reasignarProspectos(e: Estado, actor: Actor, ids: string[], nombre: string) {
+  const l = e.prospectos.filter((p) => ids.includes(p.id) && p.responsable !== nombre);
+  const pasan = l.slice(0, cabenEn(e, nombre));
+  for (const p of pasan) {
+    auditar(e, actor, 'Reasignó el prospecto', p.nombre, `${p.responsable} → ${nombre}`);
+    p.responsable = nombre;
+  }
+  return pasan.length;
+}
+/** Consulta rápida al registrar, solo con el nombre y el contacto. No reemplaza la de la vinculación. */
+export function validarProspecto(e: Estado, actor: Actor, id: string) {
+  const p = e.prospectos.find((x) => x.id === id)!;
+  const es = (n: string) => [p.nombre, p.contacto].some((x) => llano(x) === llano(n));
+  const lista = LISTA_SIMULADA.find((x) => es(x.persona));
+  const pep = PEP_SIMULADA.find((x) => es(x.persona));
+  tocar(e, 'listas');
+  p.listas = lista
+    ? {
+        estado: 'posible',
+        persona: lista.persona,
+        detalle: `${lista.porcentaje} % de parecido con ${lista.coincide}`,
+        fecha: e.ahora,
+      }
+    : pep
+      ? { estado: 'pep', persona: pep.persona, detalle: pep.cargo, fecha: e.ahora }
+      : { estado: 'limpia', detalle: 'Sin coincidencias', fecha: e.ahora };
+  if (lista || pep) p.medidas = true;
+  auditar(e, actor, 'Validó listas y PEP del prospecto', p.nombre, p.listas.detalle);
+  return p.listas;
+}
 export function agendarActividad(
   e: Estado,
   actor: Actor,
@@ -105,7 +149,10 @@ export function reabrirProspecto(e: Estado, actor: Actor, id: string) {
 export function crearProspecto(
   e: Estado,
   actor: Actor,
-  p: Omit<Prospecto, 'id' | 'etapa' | 'probabilidad' | 'responsable' | 'entidad'>,
+  p: Omit<
+    Prospecto,
+    'id' | 'etapa' | 'probabilidad' | 'responsable' | 'entidad' | 'listas' | 'perdida'
+  >,
 ) {
   const id = `pr-${++e.consecutivo}`;
   e.prospectos.unshift({
@@ -181,6 +228,7 @@ export function convertir(e: Estado, actor: Actor, id: string) {
     consentimientos: [],
   };
   e.vinculaciones.unshift(v);
+  prepararContratos(e, p.id, p.productoId);
   auditar(
     e,
     actor,
@@ -274,6 +322,11 @@ function activar(e: Estado, v: Vinculacion, i: number): void {
     });
     return;
   }
+  if (p.tipo === 'firma')
+    e.contratos.forEach((k) => {
+      if (k.clienteId === c.id && k.productoId === v.productoId && k.estado !== 'Firmado')
+        Object.assign(k, { estado: 'Por firmar', fecha: e.ahora });
+    });
   if (p.responsable === 'cliente')
     avisar(e, {
       para: 'cliente',
@@ -371,11 +424,12 @@ export function cargarDocumento(
   clienteId: string,
   tipo: string,
   archivo: string,
+  propio = false,
 ) {
   const c = clienteDe(e, clienteId);
   c.documentos = [
     ...c.documentos.filter((d) => d.tipo !== tipo),
-    { tipo, archivo, fecha: e.ahora, estado: 'cargado' },
+    { tipo, archivo, fecha: e.ahora, estado: 'cargado', propio },
   ];
   auditar(e, actor, 'Cargó un documento', tipo, archivo, clienteId);
 }
@@ -509,6 +563,10 @@ export function firmar(e: Estado, clienteId: string, firmante: string) {
   const v = vinculacionDe(e, clienteId)!;
   if (pasoActual(v)?.tipo !== 'firma') return;
   tocar(e, 'autentic');
+  e.contratos.forEach((k) => {
+    if (k.clienteId === clienteId && k.productoId === v.productoId)
+      Object.assign(k, { estado: 'Firmado', fecha: e.ahora });
+  });
   auditar(
     e,
     'cliente',
@@ -520,7 +578,95 @@ export function firmar(e: Estado, clienteId: string, firmante: string) {
   avanzar(e, v, 'cliente', `Firmó ${firmante}`);
 }
 
+/* ---------- Contratos ---------- */
+export const PASOS_CONTRATO: { estado: Contrato['estado']; responsable: string }[] = [
+  { estado: 'En elaboración', responsable: 'Comercial' },
+  { estado: 'En revisión', responsable: 'Jurídica' },
+  { estado: 'Por firmar', responsable: 'Cliente, con AutenTIC' },
+  { estado: 'Firmado', responsable: 'Archivo en OnBase' },
+];
+function prepararContratos(e: Estado, clienteId: string, productoId: string) {
+  for (const nombre of productoDe(e, productoId).contratos)
+    e.contratos.push({
+      id: `k${++e.consecutivo}`,
+      clienteId,
+      productoId,
+      nombre,
+      estado: 'En elaboración',
+      fecha: e.ahora,
+    });
+}
+export function abrirProducto(e: Estado, actor: Actor, clienteId: string, productoId: string) {
+  const numero = `${productoId.toUpperCase().slice(0, 3)}-${++e.consecutivo}`;
+  clienteDe(e, clienteId).productos.push({ productoId, numero, estado: 'En apertura', saldo: 0 });
+  prepararContratos(e, clienteId, productoId);
+  auditar(
+    e,
+    actor,
+    'Inició la apertura de un producto',
+    productoDe(e, productoId).nombre,
+    `${numero}. Contratos: ${productoDe(e, productoId).contratos.join(', ')}`,
+    clienteId,
+  );
+}
+/** Pasa el contrato al estado siguiente. Con todos firmados, el producto queda vigente. */
+export function avanzarContrato(e: Estado, actor: Actor, id: string) {
+  const k = e.contratos.find((x) => x.id === id)!;
+  const i = PASOS_CONTRATO.findIndex((x) => x.estado === k.estado);
+  const sigue = PASOS_CONTRATO[i + 1];
+  if (!sigue) return;
+  auditar(e, actor, 'Avanzó un contrato', k.nombre, `${k.estado} → ${sigue.estado}`, k.clienteId);
+  Object.assign(k, { estado: sigue.estado, fecha: e.ahora });
+  if (sigue.estado === 'Firmado') tocar(e, 'autentic');
+  const hermanos = e.contratos.filter(
+    (x) => x.clienteId === k.clienteId && x.productoId === k.productoId,
+  );
+  if (hermanos.every((x) => x.estado === 'Firmado'))
+    clienteDe(e, k.clienteId).productos.forEach((p) => {
+      if (p.productoId === k.productoId && p.estado === 'En apertura') p.estado = 'Vigente';
+    });
+}
+
+/* ---------- Instrucciones y operaciones ---------- */
+export function recibirInstruccion(
+  e: Estado,
+  actor: Actor,
+  o: Pick<Operacion, 'clienteId' | 'productoId' | 'monto' | 'ordenante' | 'canal'>,
+) {
+  const id = folio(e, 'OPE');
+  e.operaciones.unshift({ ...o, id, recibida: e.ahora, estado: 'Instrucción recibida' });
+  auditar(
+    e,
+    actor,
+    'Recibió una instrucción',
+    id,
+    `${productoDe(e, o.productoId).nombre}. Ordena ${o.ordenante}`,
+    o.clienteId,
+  );
+  return id;
+}
+export function confirmarOperacion(e: Estado, actor: Actor, id: string) {
+  const o = e.operaciones.find((x) => x.id === id)!;
+  // Con referencia ya quedó en el sistema transaccional: no se registra dos veces
+  if (o.referencia) return;
+  tocar(e, 'calypso');
+  Object.assign(o, { estado: 'Confirmada', referencia: `CAL-${771_000 + ++e.consecutivo}` });
+  auditar(e, actor, 'Confirmó la operación', id, `Calypso devolvió ${o.referencia}`, o.clienteId);
+  avisar(e, { para: 'cliente', clienteId: o.clienteId, texto: `Confirmamos su operación ${id}` });
+}
+
 /* ---------- Clientes ---------- */
+/** Consulta de listas durante la relación, no solo al vincular (REQ-018). */
+export function consultarListas(e: Estado, actor: Actor, id: string) {
+  const c = clienteDe(e, id);
+  tocar(e, 'listas');
+  const h = enLista(c.relaciones);
+  const texto = h
+    ? `Posible coincidencia: ${h.persona}, ${h.porcentaje} %`
+    : `Sin coincidencias en ${plural(c.relaciones.length + 1, 'consulta', 'consultas')}`;
+  auditar(e, actor, 'Consultó listas restrictivas', c.nombre, texto, id);
+  return { ok: !h, texto };
+}
 export function cambiarDocumento(
   e: Estado,
   actor: Actor,
@@ -739,22 +885,100 @@ export function guardarProducto(
     `Documentos: ${documentos.join(', ') || 'los básicos'}. Contratos: ${contratos.join(', ')}`,
   );
 }
-export function enviarCampana(
+/* ---------- Campañas ---------- */
+export type DatosCampana = Pick<
+  Campana,
+  | 'nombre'
+  | 'objetivo'
+  | 'canal'
+  | 'mensaje'
+  | 'publico'
+  | 'sector'
+  | 'productoId'
+  | 'riesgo'
+  | 'grupoId'
+  | 'gestiona'
+  | 'aprueba'
+  | 'consulta'
+>;
+const campana = (e: Estado, id: string) => e.campanas.find((x) => x.id === id)!;
+const rutaCampana = (id: string) => `/comercial?ver=campanas&campana=${id}`;
+export function guardarCampana(e: Estado, actor: Actor, d: DatosCampana, id?: string) {
+  const roles = `Gestiona: ${d.gestiona.map((r) => nombreRol(e, r)).join(', ')}. Aprueba: ${nombreRol(e, d.aprueba)}`;
+  if (id) {
+    // Cambiar el segmento o el mensaje obliga a aprobar de nuevo
+    Object.assign(campana(e, id), d, { estado: 'Borrador', comentario: undefined });
+    auditar(e, actor, 'Cambió una campaña', d.nombre, roles);
+    return id;
+  }
+  const nuevo = `c${++e.consecutivo}`;
+  e.campanas.unshift({
+    ...d,
+    id: nuevo,
+    estado: 'Borrador',
+    por: nombreActor(e, actor),
+    excluidos: 0,
+    destinatarios: [],
+  });
+  auditar(e, actor, 'Creó una campaña', d.nombre, roles);
+  return nuevo;
+}
+export function pedirAprobacionCampana(e: Estado, actor: Actor, id: string) {
+  const c = campana(e, id);
+  c.estado = 'Por aprobar';
+  auditar(e, actor, 'Envió la campaña a aprobación', c.nombre, `A ${nombreRol(e, c.aprueba)}`);
+  avisar(e, { para: c.aprueba, texto: `Campaña por aprobar: ${c.nombre}`, ruta: rutaCampana(id) });
+}
+export function decidirCampana(
   e: Estado,
   actor: Actor,
   id: string,
-  enviados: number,
-  excluidos: number,
+  estado: 'Aprobada' | 'Devuelta',
+  comentario: string,
 ) {
-  const c = e.campanas.find((x) => x.id === id)!;
-  Object.assign(c, { estado: 'Enviada', enviados });
+  const c = campana(e, id);
+  Object.assign(c, { estado, comentario });
+  auditar(
+    e,
+    actor,
+    estado === 'Aprobada' ? 'Aprobó la campaña' : 'Devolvió la campaña',
+    c.nombre,
+    comentario,
+  );
+  c.gestiona.forEach((para) =>
+    avisar(e, {
+      para,
+      texto: `Campaña ${estado.toLowerCase()}: ${c.nombre}`,
+      ruta: rutaCampana(id),
+    }),
+  );
+}
+export function enviarCampana(e: Estado, actor: Actor, id: string) {
+  const c = campana(e, id);
+  const { dentro, fuera } = audiencia(e, c);
+  Object.assign(c, {
+    estado: 'Enviada',
+    enviada: e.ahora,
+    destinatarios: dentro,
+    excluidos: fuera.length,
+  });
   auditar(
     e,
     actor,
     'Envió una campaña',
     c.nombre,
-    `${enviados} contactos. ${excluidos} excluidos por falta de autorización`,
+    `${plural(dentro.length, 'contacto', 'contactos')}. ${fuera.length} sin autorización, por fuera`,
   );
+}
+/** Los prospectos que respondieron pasan a Contactado. */
+export function llevarRespuestas(e: Estado, actor: Actor, id: string) {
+  const c = campana(e, id);
+  const l = c.destinatarios
+    .filter((d) => d.tipo === 'prospecto' && d.estado === 'Respondió')
+    .map((d) => e.prospectos.find((p) => p.id === d.id)!)
+    .filter((p) => p.etapa === 'Identificado' && !p.clienteId && !p.perdida);
+  l.forEach((p) => moverProspecto(e, actor, p.id, 'Contactado'));
+  return l.length;
 }
 
 /* ---------- Servicio ---------- */
@@ -855,25 +1079,66 @@ export function publicarFlujo(e: Estado, actor: Actor, pasos: PasoFlujo[], nota:
     por: nombreActor(e, actor),
     nota,
   });
-  auditar(e, actor, 'Publicó un flujo', `Vinculación, versión ${version}`, nota);
+  auditar(
+    e,
+    actor,
+    'Publicó un flujo',
+    `Vinculación, versión ${version}`,
+    `${nota}. Agentes activos: ${
+      pasos
+        .filter((p) => p.agente)
+        .map((p) => p.nombre)
+        .join(', ') || 'ninguno'
+    }`,
+  );
 }
 export function cambiarPermiso(
   e: Estado,
   actor: Actor,
-  rol: Rol,
-  permiso: Estado['permisos'][Rol][number],
+  rol: string,
+  permiso: Permiso,
   activo: boolean,
 ) {
+  const modulo = permiso.split(':')[0] as Permiso;
+  // Actuar exige ver el módulo. Quitar el módulo quita también sus acciones.
   e.permisos[rol] = activo
-    ? [...e.permisos[rol], permiso]
-    : e.permisos[rol].filter((x) => x !== permiso);
+    ? [...new Set([...e.permisos[rol], modulo, permiso])]
+    : e.permisos[rol].filter((x) => x !== permiso && !x.startsWith(`${permiso}:`));
   auditar(
     e,
     actor,
     activo ? 'Dio un permiso' : 'Quitó un permiso',
-    NOMBRE_ACTOR[rol],
-    permiso === 'sensible' ? 'Datos sensibles' : permiso,
+    nombreRol(e, rol),
+    permiso === 'sensible' ? 'Datos sensibles' : permiso.replace(':', ', '),
   );
+}
+/** Un rol nuevo empieza con los permisos de otro y se ajusta. */
+export function crearRol(
+  e: Estado,
+  actor: Actor,
+  nombre: string,
+  descripcion: string,
+  desde: string,
+) {
+  const id = `rol${++e.consecutivo}`;
+  e.roles.push({ id, nombre, descripcion });
+  e.permisos[id] = [...e.permisos[desde]];
+  auditar(e, actor, 'Creó un rol', nombre, `Con los permisos de ${nombreRol(e, desde)}`);
+  return id;
+}
+export function guardarPersona(e: Estado, actor: Actor, p: Omit<Persona, 'id'>, id?: string) {
+  const x = e.equipo.find((y) => y.id === id);
+  if (x) {
+    auditar(e, actor, 'Cambió el rol', x.nombre, `${nombreRol(e, x.rol)} → ${nombreRol(e, p.rol)}`);
+    Object.assign(x, p);
+  } else {
+    e.equipo.push({ ...p, id: `u${++e.consecutivo}` });
+    auditar(e, actor, 'Agregó una persona', p.nombre, `Rol: ${nombreRol(e, p.rol)}`);
+  }
+}
+export function configurarTablero(e: Estado, actor: Actor, rol: Rol, graficas: string[]) {
+  e.tableros[rol] = graficas;
+  auditar(e, actor, 'Configuró su tablero', nombreRol(e, rol), graficas.join(', '));
 }
 export function reintentar(e: Estado, actor: Actor, id: string) {
   const i = e.integraciones.find((x) => x.id === id)!;
@@ -928,28 +1193,67 @@ export function pasarTiempo(e: Estado, ms: number) {
   }
   for (const s of e.cupos)
     if (s.estado === 'En análisis en Riesgos' && e.ahora - s.creada >= 24 * HORA) {
-      s.estado = 'Aprobada por Riesgos';
-      const vence = new Date(e.ahora + 365 * 24 * HORA).toISOString().slice(0, 10);
-      clienteDe(e, s.clienteId).cupos.push({
-        producto: s.producto,
-        aprobado: s.monto,
-        usado: 0,
-        vence,
-      });
+      s.estado = 'En comité';
       auditar(
         e,
         'sistema',
-        'Recibió la decisión de Riesgos',
+        'Recibió el concepto de Riesgos',
         s.id,
-        `Cupo aprobado por ${pesos(s.monto)}`,
+        `Favorable por ${pesos(s.monto)}. Pasa a comité`,
         s.clienteId,
       );
       avisar(e, {
-        para: 'comercial',
-        texto: `Riesgos aprobó el cupo ${s.id}`,
+        para: 'gerencia',
+        texto: `Cupo ${s.id} listo para comité`,
         ruta: `/clientes/${s.clienteId}?ver=productos`,
       });
     }
+  for (const o of e.operaciones)
+    if (o.estado === 'Confirmada' && e.ahora - o.recibida >= 2 * DIA) {
+      o.estado = 'Cumplida';
+      auditar(e, 'sistema', 'Calypso informó el cumplimiento', o.id, o.referencia, o.clienteId);
+    }
+  // Aperturas y respuestas simuladas: 7 de cada 10 abren y 3 responden
+  for (const c of e.campanas)
+    if (c.enviada && !c.historico)
+      c.destinatarios.forEach((d, i) => {
+        const horas = (e.ahora - c.enviada!) / HORA;
+        if (horas >= 24 && i % 10 < 3) d.estado = 'Respondió';
+        else if (horas >= 4 && i % 10 < 7) d.estado = 'Abrió';
+      });
+}
+/** Registra en el CRM lo que decidió el comité. El CRM no calcula ni aprueba el cupo. */
+export function decidirCupo(
+  e: Estado,
+  actor: Actor,
+  id: string,
+  estado: 'Aprobada' | 'Negada',
+  acta: string,
+  comentario: string,
+) {
+  const s = e.cupos.find((x) => x.id === id)!;
+  Object.assign(s, { estado, acta, comentario });
+  tocar(e, 'riesgos');
+  if (estado === 'Aprobada')
+    clienteDe(e, s.clienteId).cupos.push({
+      producto: s.producto,
+      aprobado: s.monto,
+      usado: 0,
+      vence: new Date(e.ahora + 365 * DIA).toISOString().slice(0, 10),
+    });
+  auditar(
+    e,
+    actor,
+    `Registró la decisión del comité: ${estado.toLowerCase()}`,
+    id,
+    `Acta ${acta}. ${comentario}`,
+    s.clienteId,
+  );
+  avisar(e, {
+    para: 'comercial',
+    texto: `Cupo ${id}: solicitud ${estado.toLowerCase()} en comité`,
+    ruta: `/clientes/${s.clienteId}?ver=productos`,
+  });
 }
 export const prefiltroCupo = (e: Estado, clienteId: string) => {
   const c = clienteDe(e, clienteId);

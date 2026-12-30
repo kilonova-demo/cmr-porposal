@@ -1,8 +1,9 @@
-import { Button, Form, Select } from 'antd';
+import { Button, Form } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Cargando } from '@/componentes/Cargando';
 import { DobleFactor } from '@/componentes/comunes';
+import { Selector } from '@/componentes/Selector';
 import type { Rol } from '@/dominio/tipos';
 import { cambiarSesion, useEstado } from '@/estado/tienda';
 import './Acceso.css';
@@ -32,13 +33,9 @@ export function PantallaAcceso({ titulo, lema, texto, etiqueta, opciones, alEntr
       {entrando && <Cargando pantalla texto="Preparando su espacio de trabajo" />}
       <div className="acceso__lado">
         <img className="acceso__foto" src="./img/edificio.webp" alt="" />
-        <img
-          className="acceso__orion"
-          src="./img/ORION_logo_negativo.svg"
-          alt="Con tecnología de ORION"
-          width={249}
-          height={140}
-        />
+        <p className="acceso__firma">
+          Con tecnología de <strong>Kilonova</strong>
+        </p>
         <div>
           <h1>{lema}</h1>
           <p>{texto}</p>
@@ -68,7 +65,7 @@ export function PantallaAcceso({ titulo, lema, texto, etiqueta, opciones, alEntr
                 htmlFor="quien"
                 extra="Maqueta con usuarios ficticios. No pide contraseñas reales."
               >
-                <Select id="quien" value={quien} onChange={setQuien} options={opciones} />
+                <Selector id="quien" value={quien} onChange={setQuien} options={opciones} />
               </Form.Item>
               <Button type="primary" htmlType="submit" block>
                 Continuar

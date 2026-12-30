@@ -39,9 +39,15 @@
     linear-gradient(200deg, transparent 35%, rgb(18 33 98 / 0.72) 66%, #0f1a4a 100%),
     linear-gradient(120deg, rgb(47 85 224 / 0.38), rgb(120 86 220 / 0.14) 60%, transparent);
 }
-.acceso__orion {
-  width: 8.5rem;
-  margin: -1rem 0 0 -1rem;
+.acceso__lado .acceso__firma {
+  margin: 0;
+  font-size: 1rem;
+}
+.acceso__firma strong {
+  display: block;
+  color: #fff;
+  font: 600 2rem/1.1 var(--letra-titulo);
+  letter-spacing: -0.035em;
 }
 .acceso__lado h1 {
   max-width: 12ch;

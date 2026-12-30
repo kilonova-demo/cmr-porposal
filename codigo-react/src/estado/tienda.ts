@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { auditar } from '@/dominio/acciones';
 import { prepararEscena } from '@/dominio/escenas';
+import { nombreRol } from '@/dominio/reglas';
 import type { Estado, Rol } from '@/dominio/tipos';
 
 /** Guarda todo en la pestaña: recargar no pierde el punto de la demostración. Sube la versión si cambia el modelo. */
-const CLAVE = 'crm-corfi-v2';
+const CLAVE = 'crm-corfi-v3';
 /** Cada acción consume unos minutos del reloj simulado, para que los tramos se puedan medir. */
 const POR_ACCION = 7 * 60_000;
 
@@ -54,7 +56,25 @@ export function ejecutar<T>(accion: (e: Estado) => T, opciones: { sinReloj?: boo
   poner({ ...todo, estado });
   return r;
 }
-export const cambiarSesion = (s: Partial<Sesion>) =>
+/** Cada ingreso queda en la auditoría (REQ-067). */
+export function cambiarSesion(s: Partial<Sesion>) {
+  const { rol, portal } = todo.sesion;
+  if ((s.rol && s.rol !== rol) || (s.portal && s.portal !== portal))
+    ejecutar(
+      (e) =>
+        s.portal
+          ? auditar(
+              e,
+              'cliente',
+              'Ingresó al portal',
+              e.clientes.find((c) => c.id === s.portal)!.nombre,
+              'Con doble factor',
+              s.portal,
+            )
+          : auditar(e, s.rol!, 'Ingresó al CRM', nombreRol(e, s.rol!), 'Con doble factor'),
+      { sinReloj: true },
+    );
   poner({ ...todo, sesion: { ...todo.sesion, ...s } });
+}
 export const irAEscena = (n: number) =>
   poner({ estado: prepararEscena(n), sesion: { ...todo.sesion, portal: null } });

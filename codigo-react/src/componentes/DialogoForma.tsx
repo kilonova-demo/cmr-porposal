@@ -8,7 +8,8 @@ interface Props<T> {
   peligro?: boolean;
   inicial?: Partial<T>;
   alCerrar: () => void;
-  alGuardar: (v: T) => void;
+  /** Devolver false deja la ventana abierta */
+  alGuardar: (v: T) => unknown;
   children: ReactNode | ((f: FormInstance<T>) => ReactNode);
 }
 
@@ -42,8 +43,7 @@ export function DialogoForma<T extends object>({
         initialValues={inicial as never}
         requiredMark="optional"
         onFinish={(v) => {
-          alGuardar(v);
-          alCerrar();
+          if (alGuardar(v) !== false) alCerrar();
         }}
       >
         {typeof children === 'function' ? children(f) : children}

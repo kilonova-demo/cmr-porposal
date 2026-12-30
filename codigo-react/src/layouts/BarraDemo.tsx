@@ -1,5 +1,6 @@
 import { CompassOutlined } from '@ant-design/icons';
-import { Button, ConfigProvider, Drawer, Popconfirm, Select, theme } from 'antd';
+import { Button, ConfigProvider, Drawer, Popconfirm, theme } from 'antd';
+import { Selector } from '@/componentes/Selector';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -47,7 +48,6 @@ export function BarraDemo({ alOcultar }: { alOcultar: () => void }) {
     <>
       <ConfigProvider theme={OSCURO}>
         <section className="demo" aria-label="Controles de la demostración">
-          <span className="demo__marca">Demo</span>
           <Button
             size="small"
             type="primary"
@@ -57,7 +57,7 @@ export function BarraDemo({ alOcultar }: { alOcultar: () => void }) {
             Guía
           </Button>
           {rol && (
-            <Select
+            <Selector
               className="demo__quien"
               size="small"
               value={rol}
@@ -86,15 +86,10 @@ export function BarraDemo({ alOcultar }: { alOcultar: () => void }) {
           </Button>
         </section>
       </ConfigProvider>
-      <Drawer
-        title="Guía de la demostración"
-        open={guia}
-        onClose={() => setGuia(false)}
-        width={520}
-      >
+      <Drawer title="Guía del recorrido" open={guia} onClose={() => setGuia(false)} width={520}>
         <p className="guia__intro suave">
-          {ESCENAS.reduce((s, x) => s + x.minutos, 0)} minutos de recorrido y 15 para preguntas.
-          «Preparar» reinicia los datos y deja hecho lo anterior a esa escena.
+          {ESCENAS.reduce((s, x) => s + x.minutos, 0)} minutos de recorrido y el resto de la hora
+          para preguntas. «Preparar» reinicia los datos y deja hecho lo anterior a esa escena.
         </p>
         <ol>
           {ESCENAS.map((s, n) => (

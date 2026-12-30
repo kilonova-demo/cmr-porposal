@@ -5,7 +5,10 @@ import {
   StarFilled,
   UserOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Form, Input, InputNumber, Select, Switch, Tabs } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Switch, Tabs } from 'antd';
+import { NotaApi } from '@/componentes/Ayuda';
+import { Selector } from '@/componentes/Selector';
+import { VerContrato, VerDocumento } from '@/componentes/Visor';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -33,8 +36,9 @@ import {
   vinculacionDe,
   visibles,
 } from '@/dominio/reglas';
-import type { Cliente, Relacion } from '@/dominio/tipos';
+import type { Cliente, Contrato, Operacion, Relacion } from '@/dominio/tipos';
 import { ejecutar, useEstado, useRol } from '@/estado/tienda';
+import { EstadoOperacion, MontoOperacion } from './Operaciones';
 import { useVista } from './usarVista';
 
 type Ventana = 'interaccion' | 'documento' | 'relacion' | 'cupo' | null;
@@ -61,7 +65,7 @@ export function FichaCliente() {
   const v = vinculacionDe(e, c.id);
   const paso = v && pasoActual(v);
   const sensible = puede(e, rol, 'sensible');
-  const edita = rol === 'comercial' || rol === 'gerencia';
+  const edita = puede(e, rol, 'clientes:editar');
   const vencido = c.kycVence && aMs(c.kycVence) < e.ahora;
   const abiertos = e.casos.filter((x) => x.clienteId === c.id && x.estado !== 'Cerrado');
   const pep =
@@ -135,12 +139,23 @@ export function FichaCliente() {
       extra={
         <div className="acciones">
           {edita && <Button onClick={() => setVentana('documento')}>Cambiar documento</Button>}
-          {puede(e, rol, 'servicio') && (
+          {edita && c.estado === 'activo' && (
+            <Button
+              onClick={() => {
+                const r = ejecutar((x) => A.consultarListas(x, rol, c.id));
+                if (r.ok) message.success(r.texto);
+                else message.warning(r.texto);
+              }}
+            >
+              Consultar listas
+            </Button>
+          )}
+          {puede(e, rol, 'servicio:crear') && (
             <Link to={`/servicio?cliente=${c.id}`}>
               <Button tabIndex={-1}>Crear caso</Button>
             </Link>
           )}
-          {edita && c.estado === 'activo' && (
+          {puede(e, rol, 'comercial:crear') && c.estado === 'activo' && (
             <Link to={`/comercial?ver=cotizaciones&cliente=${c.id}`}>
               <Button tabIndex={-1}>Cotizar</Button>
             </Link>
@@ -236,7 +251,7 @@ export function FichaCliente() {
         />
         <br />
         <Campo nombre="tipoDoc" etiqueta="Tipo">
-          <Select options={listaDe(['NIT', 'CC', 'CE', 'Pasaporte'])} />
+          <Selector options={listaDe(['NIT', 'CC', 'CE', 'Pasaporte'])} />
         </Campo>
         <Campo nombre="documento" etiqueta="Número">
           <Input />
@@ -267,7 +282,7 @@ export function FichaCliente() {
           <Input />
         </Campo>
         <Campo nombre="rol" etiqueta="Relación">
-          <Select
+          <Selector
             options={listaDe([
               'Representante legal',
               'Accionista',
@@ -295,7 +310,7 @@ export function FichaCliente() {
         <Verificacion lista={A.prefiltroCupo(e, c.id)} />
         <br />
         <Campo nombre="producto" etiqueta="Tipo de cupo">
-          <Select options={listaDe(['Derivados', 'Tesorería', 'Emisor'])} />
+          <Selector options={listaDe(['Derivados', 'Tesorería', 'Emisor'])} />
         </Campo>
         <Campo nombre="monto" etiqueta="Monto en pesos">
           <InputNumber<number>
@@ -339,7 +354,7 @@ const Campo = ({
 const CamposInteraccion = () => (
   <>
     <Campo nombre="tipo" etiqueta="Tipo">
-      <Select
+      <Selector
         options={listaDe([
           'Reunión',
           'Llamada',
@@ -524,10 +539,28 @@ function Relaciones({
 
 function Productos({ c, edita, alPedir }: { c: Cliente; edita: boolean; alPedir: () => void }) {
   const e = useEstado();
+  const rol = useRol();
+  const { message } = useAvisos();
+  const [abre, setAbre] = useState(false);
+  const [comite, setComite] = useState<{ id: string; estado: 'Aprobada' | 'Negada' }>();
   const pedidos = e.cupos.filter((x) => x.clienteId === c.id);
+  const contratos = e.contratos.filter((x) => x.clienteId === c.id);
+  const decide = puede(e, rol, 'comercial:aprobar');
+  const nuevos = e.productos.filter((p) => !c.productos.some((x) => x.productoId === p.id));
   return (
     <div className="rejilla">
-      <Panel titulo="Productos" extra={<small>Saldos de AS400 y Calypso (simulados)</small>}>
+      <Panel
+        titulo="Productos"
+        extra={
+          <span className="con-ayuda">
+            <small>Saldos de AS400 y Calypso (simulados)</small>
+            <NotaApi con="as400" />
+            {edita && c.estado === 'activo' && !!nuevos.length && (
+              <Button onClick={() => setAbre(true)}>Abrir producto</Button>
+            )}
+          </span>
+        }
+      >
         <Tabla
           rowKey="numero"
           dataSource={c.productos}
@@ -557,6 +590,65 @@ function Productos({ c, edita, alPedir }: { c: Cliente; edita: boolean; alPedir:
           ]}
         />
       </Panel>
+      <Panel titulo="Contratos" extra={<NotaApi con="autentic" />}>
+        <Tabla<Contrato>
+          rowKey="id"
+          dataSource={contratos}
+          columns={[
+            {
+              title: 'Contrato',
+              render: (_, k) => (
+                <>
+                  {k.nombre}
+                  <br />
+                  <small>{productoDe(e, k.productoId).nombre}</small>
+                </>
+              ),
+            },
+            {
+              title: 'Estado',
+              render: (_, k) => (
+                <Etiqueta tono={k.estado === 'Firmado' ? 'verde' : 'azul'}>{k.estado}</Etiqueta>
+              ),
+            },
+            {
+              title: 'Responsable',
+              render: (_, k) => A.PASOS_CONTRATO.find((x) => x.estado === k.estado)!.responsable,
+            },
+            { title: 'Desde', render: (_, k) => fecha(k.fecha) },
+            {
+              title: 'Acciones',
+              render: (_, k) => (
+                <span className="acciones">
+                  <VerContrato clienteId={c.id} tipo={k.nombre} />
+                  {edita && c.estado === 'activo' && k.estado !== 'Firmado' && (
+                    <Button
+                      size="small"
+                      aria-label={`Avanzar ${k.nombre}`}
+                      onClick={() => ejecutar((x) => A.avanzarContrato(x, rol, k.id))}
+                    >
+                      Avanzar
+                    </Button>
+                  )}
+                </span>
+              ),
+            },
+          ]}
+        />
+      </Panel>
+      <Panel titulo="Operaciones" extra={<NotaApi con="calypso" />}>
+        <Tabla<Operacion>
+          rowKey="id"
+          dataSource={e.operaciones.filter((x) => x.clienteId === c.id)}
+          columns={[
+            { title: 'Operación', dataIndex: 'id' },
+            { title: 'Producto', render: (_, o) => productoDe(e, o.productoId).nombre },
+            { title: 'Monto', align: 'right', render: (_, o) => <MontoOperacion o={o} /> },
+            { title: 'Recibida', render: (_, o) => fechaHora(o.recibida) },
+            { title: 'Estado', render: (_, o) => <EstadoOperacion o={o} /> },
+          ]}
+        />
+      </Panel>
       <Panel titulo="Cotizaciones">
         <Tabla
           rowKey="id"
@@ -579,7 +671,15 @@ function Productos({ c, edita, alPedir }: { c: Cliente; edita: boolean; alPedir:
           ]}
         />
       </Panel>
-      <Panel titulo="Cupos" extra={edita && <Button onClick={alPedir}>Solicitar cupo</Button>}>
+      <Panel
+        titulo="Cupos"
+        extra={
+          <span className="con-ayuda">
+            <NotaApi con="riesgos" />
+            {edita && <Button onClick={alPedir}>Solicitar cupo</Button>}
+          </span>
+        }
+      >
         <Tabla
           rowKey="producto"
           dataSource={c.cupos}
@@ -608,20 +708,78 @@ function Productos({ c, edita, alPedir }: { c: Cliente; edita: boolean; alPedir:
                   </strong>
                   <small>
                     {millones(p.monto)}, enviada {fechaHora(p.creada)}
+                    {p.acta && `. Acta ${p.acta}: ${p.comentario}`}
                   </small>
                 </span>
-                <Etiqueta tono={p.estado.startsWith('Apr') ? 'verde' : 'azul'}>{p.estado}</Etiqueta>
+                {decide && p.estado === 'En comité' && (
+                  <span className="acciones">
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() => setComite({ id: p.id, estado: 'Aprobada' })}
+                    >
+                      Registrar aprobación
+                    </Button>
+                    <Button size="small" onClick={() => setComite({ id: p.id, estado: 'Negada' })}>
+                      Registrar negación
+                    </Button>
+                  </span>
+                )}
+                <Etiqueta
+                  tono={p.estado === 'Aprobada' ? 'verde' : p.estado === 'Negada' ? 'gris' : 'azul'}
+                >
+                  {p.estado}
+                </Etiqueta>
               </li>
             ))}
           </ul>
         )}
       </Panel>
+      <DialogoForma<{ productoId: string }>
+        titulo="Abrir producto"
+        boton="Iniciar apertura"
+        abierto={abre}
+        alCerrar={() => setAbre(false)}
+        alGuardar={(v) => {
+          ejecutar((x) => A.abrirProducto(x, rol, c.id, v.productoId));
+          message.success('Apertura iniciada. Los contratos quedaron en elaboración.');
+        }}
+      >
+        <Campo nombre="productoId" etiqueta="Producto">
+          <Selector options={nuevos.map((x) => ({ value: x.id, label: x.nombre }))} />
+        </Campo>
+      </DialogoForma>
+      <DialogoForma<{ acta: string; comentario: string }>
+        titulo={`Decisión del comité: ${comite?.estado.toLowerCase() ?? ''}`}
+        boton="Registrar decisión"
+        abierto={!!comite}
+        alCerrar={() => setComite(undefined)}
+        alGuardar={(v) => {
+          ejecutar((x) => A.decidirCupo(x, rol, comite!.id, comite!.estado, v.acta, v.comentario));
+          message.success('Decisión registrada');
+        }}
+      >
+        <Campo nombre="acta" etiqueta="Número de acta">
+          <Input />
+        </Campo>
+        <Campo nombre="comentario" etiqueta="Motivo de la decisión">
+          <Input.TextArea rows={2} />
+        </Campo>
+      </DialogoForma>
     </div>
   );
 }
 
 const Documentos = ({ c }: { c: Cliente }) => (
-  <Panel titulo="Documentos" extra={<small>Archivo en OnBase (simulado)</small>}>
+  <Panel
+    titulo="Documentos"
+    extra={
+      <span className="con-ayuda">
+        <small>Archivo en OnBase (simulado)</small>
+        <NotaApi con="onbase" />
+      </span>
+    }
+  >
     <Tabla
       rowKey="tipo"
       dataSource={c.documentos}
@@ -647,6 +805,18 @@ const Documentos = ({ c }: { c: Cliente }) => (
             </Etiqueta>
           ),
         },
+        {
+          title: 'Acciones',
+          render: (_, d) => (
+            <VerDocumento
+              cliente={c}
+              tipo={d.tipo}
+              archivo={d.archivo}
+              propio={d.propio}
+              cargado={d.fecha}
+            />
+          ),
+        },
       ]}
     />
   </Panel>
@@ -657,7 +827,12 @@ function Interacciones({ c, alAgregar }: { c: Cliente; alAgregar: () => void }) 
   return (
     <Panel
       titulo="Interacciones"
-      extra={<Button onClick={alAgregar}>Registrar interacción</Button>}
+      extra={
+        <span className="con-ayuda">
+          <NotaApi con="outlook" />
+          <Button onClick={alAgregar}>Registrar interacción</Button>
+        </span>
+      }
     >
       {l.length ? (
         <ul className="renglones">

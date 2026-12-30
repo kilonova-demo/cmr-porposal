@@ -2,14 +2,21 @@ import { digitoNit, LISTA_SIMULADA } from './datos';
 import { DOCUMENTOS_BASE, FORMULARIO } from './formulario';
 import { aMs, DIA, HORA, llano } from './formato';
 import type {
+  Accion,
   Actor,
+  Campana,
   Caso,
   Cliente,
+  Destinatario,
   Estado,
+  Modulo,
   NodoGrupo,
+  Operacion,
   PasoCaso,
   PasoFlujo,
+  Permiso,
   Relacion,
+  Resultados,
   Rol,
   TipoPersona,
   Vinculacion,
@@ -54,8 +61,25 @@ export const vinculacionDe = (e: Estado, clienteId: string) =>
 export const pasoActual = (v: Vinculacion): PasoCaso | undefined =>
   v.pasos.find((p) => p.estado === 'curso');
 export const usuarioDe = (e: Estado, rol: Rol) => e.usuarios.find((u) => u.rol === rol)!;
-export const puede = (e: Estado, rol: Rol, p: Estado['permisos'][Rol][number]) =>
-  e.permisos[rol].includes(p);
+export const puede = (e: Estado, rol: Rol, p: Permiso) => e.permisos[rol].includes(p);
+export const nombreRol = (e: Estado, id: string) => e.roles.find((r) => r.id === id)?.nombre ?? id;
+
+/** Acciones que cada módulo controla además de verlo. */
+export const ACCIONES_DE: Record<Modulo, Accion[]> = {
+  clientes: ['editar'],
+  comercial: ['crear', 'editar', 'aprobar'],
+  vinculaciones: ['editar', 'aprobar'],
+  flujos: ['editar'],
+  servicio: ['crear', 'editar'],
+  conocimiento: [],
+  reportes: ['exportar'],
+  administracion: ['editar'],
+};
+/** Separación de funciones: quien crea no debería aprobar lo mismo. */
+export const conflictos = (ps: Permiso[]) =>
+  (Object.keys(ACCIONES_DE) as Modulo[]).filter(
+    (m) => ps.includes(`${m}:crear`) && ps.includes(`${m}:aprobar`),
+  );
 
 /** Segregación: nadie ve clientes de una entidad que no tiene asignada (REQ-066). */
 export const visibles = (e: Estado, rol: Rol) => {
@@ -148,6 +172,150 @@ export function duplicados(e: Estado, documento: string, nombre: string, excluir
           ? [{ cliente: c, motivo: 'Mismo nombre' }]
           : [],
     );
+}
+
+/** A quién llega una campaña. Sin autorización de contacto, queda por fuera (REQ-052). */
+export function audiencia(e: Estado, c: Campana) {
+  const dentro: Destinatario[] = [];
+  const fuera: string[] = [];
+  const poner = (x: { id: string; nombre: string }, tipo: Destinatario['tipo'], ok?: boolean) =>
+    ok
+      ? dentro.push({ id: x.id, nombre: x.nombre, tipo, estado: 'Enviado' })
+      : fuera.push(x.nombre);
+  if (c.publico !== 'Prospectos')
+    for (const x of e.clientes) {
+      if (x.estado !== 'activo' || x.entidad !== 'matriz') continue;
+      if (c.sector && x.sector !== c.sector) continue;
+      if (c.riesgo && x.riesgo !== c.riesgo) continue;
+      if (c.grupoId && x.grupoId !== c.grupoId) continue;
+      if (c.productoId && !x.productos.some((p) => p.productoId === c.productoId)) continue;
+      poner(
+        x,
+        'cliente',
+        x.autorizaciones.some((a) => a.finalidad.startsWith('Contacto comercial') && a.activa),
+      );
+    }
+  // El riesgo y el grupo solo se conocen cuando ya es cliente
+  if (c.publico !== 'Clientes' && !c.riesgo && !c.grupoId)
+    for (const x of e.prospectos) {
+      if (x.clienteId || x.perdida) continue;
+      if (c.sector && x.sector !== c.sector) continue;
+      if (c.productoId && x.productoId !== c.productoId) continue;
+      poner(x, 'prospecto', x.autoriza);
+    }
+  return { dentro, fuera };
+}
+export function resultados(e: Estado, c: Campana): Resultados {
+  if (c.historico) return c.historico;
+  const l = c.destinatarios;
+  const suyos = l
+    .filter((d) => d.tipo === 'prospecto' && d.estado === 'Respondió')
+    .map((d) => e.prospectos.find((p) => p.id === d.id)!);
+  return {
+    enviados: l.length,
+    aperturas: l.filter((d) => d.estado !== 'Enviado').length,
+    respuestas: l.filter((d) => d.estado === 'Respondió').length,
+    prospectos: suyos.filter((p) => p.etapa !== 'Identificado' || p.clienteId).length,
+    clientes: suyos.filter((p) => p.clienteId).length,
+  };
+}
+
+/** Quién puede dar instrucciones: ordenante o representante legal, con la relación vigente. */
+export function revisarInstruccion(
+  e: Estado,
+  o: Partial<Pick<Operacion, 'clienteId' | 'productoId' | 'monto' | 'ordenante'>>,
+) {
+  const c = e.clientes.find((x) => x.id === o.clienteId);
+  const suyas = c?.relaciones.filter((r) => r.persona === o.ordenante) ?? [];
+  const autorizada = suyas.filter((r) => ['Ordenante', 'Representante legal'].includes(r.rol));
+  const vigente = autorizada.some((r) => !r.hasta || aMs(r.hasta) > e.ahora);
+  const igual = e.operaciones.find(
+    (x) =>
+      x.clienteId === o.clienteId &&
+      x.productoId === o.productoId &&
+      x.monto === o.monto &&
+      e.ahora - x.recibida < DIA,
+  );
+  return [
+    {
+      texto: 'Persona autorizada para ordenar',
+      ok: !!autorizada.length,
+      detalle: suyas.map((r) => r.rol).join(', ') || 'Elija quién da la instrucción',
+    },
+    {
+      texto: 'Autorización vigente',
+      ok: vigente,
+      detalle: vigente ? 'Al día' : 'Terminada o sin registrar',
+    },
+    {
+      texto: 'Sin una instrucción igual en las últimas 24 horas',
+      ok: !igual,
+      detalle: igual ? `Ya existe ${igual.id}` : 'No está duplicada',
+    },
+  ];
+}
+
+/** Agentes disponibles según el tipo de paso. Preparan el trabajo; no deciden. */
+export const AGENTES: Partial<Record<PasoFlujo['tipo'], { nombre: string; hace: string }>> = {
+  datos: {
+    nombre: 'Agente de documentos',
+    hace: 'Lee los archivos, los compara con el formulario y señala lo que no coincide.',
+  },
+  listas: {
+    nombre: 'Agente de listas',
+    hace: 'Compara la coincidencia con los datos del cliente y dice si parece un homónimo.',
+  },
+  severidad: {
+    nombre: 'Agente de riesgo',
+    hace: 'Reúne los factores de riesgo y propone una severidad con sus motivos.',
+  },
+  aprobacion: {
+    nombre: 'Agente de resumen',
+    hace: 'Prepara el resumen del caso para quien aprueba.',
+  },
+  tarea: { nombre: 'Agente de apoyo', hace: 'Reúne la información que necesita la tarea.' },
+};
+/** Informe simulado del agente para el paso en curso. */
+export function informeAgente(e: Estado, v: Vinculacion, p: PasoFlujo) {
+  const c = clienteDe(e, v.clienteId);
+  if (p.tipo === 'datos') {
+    const l = validaciones(e, c, v);
+    return {
+      puntos: [
+        `Leyó ${c.documentos.length} documentos`,
+        `Comparó ${l.length} validaciones: ${l.filter((x) => x.ok).length} cumplen`,
+      ],
+      sugiere: l.every((x) => x.ok)
+        ? 'Aprobar. Los datos coinciden con los documentos.'
+        : `Devolver al cliente. Falla: ${l
+            .filter((x) => !x.ok)
+            .map((x) => x.texto.toLowerCase())
+            .join(', ')}.`,
+    };
+  }
+  if (p.tipo === 'listas')
+    return {
+      puntos: [
+        `Nombre: ${v.listas.porcentaje} % de parecido`,
+        'Número de documento: distinto',
+        'Fecha de nacimiento: distinta',
+      ],
+      sugiere: 'Parece un homónimo. Confírmelo con el documento de identidad.',
+    };
+  if (p.tipo === 'severidad') {
+    const s = severidadSugerida(c, v);
+    return { puntos: s.motivos, sugiere: `Severidad ${s.nivel}.` };
+  }
+  return {
+    puntos: [
+      `Severidad ${v.severidad || 'sin asignar'}`,
+      v.listas.estado === 'descartada'
+        ? `Coincidencia en listas descartada: ${v.listas.justificacion}`
+        : 'Listas sin coincidencias',
+      `${c.documentos.length} documentos y ${v.devoluciones.length} devoluciones`,
+    ],
+    sugiere: 'Revisar el concepto de Cumplimiento antes de decidir.',
+  };
 }
 
 /** Severidad que sugiere el CRM. La confirma Cumplimiento. */
@@ -297,6 +465,30 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
       restante: z.restante,
     });
   }
+  for (const c of e.campanas) {
+    const aprueba = c.estado === 'Por aprobar' && c.aprueba === rol;
+    const ajusta = c.estado === 'Devuelta' && c.gestiona.includes(rol);
+    if (aprueba || ajusta)
+      l.push({
+        clave: c.id,
+        titulo: aprueba ? 'Aprobar una campaña' : 'Ajustar una campaña',
+        detalle: c.nombre,
+        ruta: `/comercial?ver=campanas&campana=${c.id}`,
+        tipo: 'Campaña',
+        nivel: 'normal',
+      });
+  }
+  if (rol === 'gerencia')
+    for (const s of e.cupos)
+      if (s.estado === 'En comité')
+        l.push({
+          clave: s.id,
+          titulo: 'Decidir un cupo en comité',
+          detalle: `${nombre(s.clienteId)} · ${s.id}`,
+          ruta: `/clientes/${s.clienteId}?ver=productos`,
+          tipo: 'Cupo',
+          nivel: 'normal',
+        });
   if (rol === 'comercial')
     for (const p of e.prospectos) {
       if (!p.proxima || p.clienteId || p.perdida || p.responsable !== usuarioDe(e, rol).nombre)

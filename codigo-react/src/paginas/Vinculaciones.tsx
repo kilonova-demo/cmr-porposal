@@ -1,5 +1,9 @@
 import { FileTextOutlined, WarningFilled } from '@ant-design/icons';
-import { Alert, Button, Form, Input, Radio, Select } from 'antd';
+import { Alert, Button, Form, Input, Radio } from 'antd';
+import { NotaApi } from '@/componentes/Ayuda';
+import { InformeAgente } from '@/componentes/InformeAgente';
+import { Selector } from '@/componentes/Selector';
+import { VerDocumento } from '@/componentes/Visor';
 import { useAvisos } from '@/componentes/avisos';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -26,6 +30,7 @@ import {
   pasoActual,
   plazo,
   productoDe,
+  puede,
   severidadSugerida,
   validaciones,
   visibles,
@@ -51,7 +56,7 @@ export function Vinculaciones() {
     <Pagina titulo="Vinculación" subtitulo="Registro, validación y firmas de cada cliente nuevo.">
       <Panel>
         <div className="filtros">
-          <Select
+          <Selector
             className="filtros__lista"
             allowClear
             placeholder="Todos los estados"
@@ -162,7 +167,7 @@ export function DetalleVinculacion() {
       </Panel>
       <Accion v={v} />
       <div className="rejilla rejilla--dos">
-        <Panel titulo="Documentos">
+        <Panel titulo="Documentos" extra={<NotaApi con="onbase" />}>
           <ul className="renglones">
             {exigidos.map((d) => {
               const x = c.documentos.find((y) => y.tipo === d);
@@ -178,6 +183,15 @@ export function DetalleVinculacion() {
                         : 'El cliente no lo ha cargado'}
                     </small>
                   </span>
+                  {x && (
+                    <VerDocumento
+                      cliente={c}
+                      tipo={d}
+                      archivo={x.archivo}
+                      propio={x.propio}
+                      cargado={x.fecha}
+                    />
+                  )}
                   <Etiqueta
                     tono={
                       !x
@@ -274,7 +288,12 @@ function Accion({ v }: { v: Vinculacion }) {
         description="La novedad se envió a los sistemas de registro."
       />
     );
-  if (p.responsable !== rol)
+  const permitido = puede(
+    e,
+    rol,
+    p.tipo === 'datos' ? 'vinculaciones:editar' : 'vinculaciones:aprobar',
+  );
+  if (p.responsable !== rol || !permitido)
     return (
       <Alert
         type="info"
@@ -282,7 +301,9 @@ function Accion({ v }: { v: Vinculacion }) {
         message={
           p.responsable === 'cliente'
             ? 'Esperamos al cliente.'
-            : `Este paso le corresponde a ${NOMBRE_ACTOR[p.responsable]}.`
+            : p.responsable === rol
+              ? 'Su rol no tiene permiso para este paso. Lo da Administración.'
+              : `Este paso le corresponde a ${NOMBRE_ACTOR[p.responsable]}.`
         }
         description={p.nombre}
       />
@@ -304,8 +325,14 @@ function Accion({ v }: { v: Vinculacion }) {
   return (
     <Panel
       titulo={`Su turno: ${p.nombre}`}
-      extra={<IndicadorPlazo plazo={plazo(p.desde!, p.horas, e.ahora)} />}
+      extra={
+        <span className="con-ayuda">
+          <IndicadorPlazo plazo={plazo(p.desde!, p.horas, e.ahora)} />
+          {['datos', 'listas'].includes(p.tipo) && <NotaApi con="listas" />}
+        </span>
+      }
     >
+      <InformeAgente v={v} p={p} />
       {p.tipo === 'datos' && (
         <>
           <Verificacion lista={revision} />
@@ -470,10 +497,10 @@ function Accion({ v }: { v: Vinculacion }) {
         }}
       >
         <Form.Item name="causa" label="Causa" rules={REQ}>
-          <Select options={listaDe(CAUSAS_DEVOLUCION)} />
+          <Selector options={listaDe(CAUSAS_DEVOLUCION)} />
         </Form.Item>
         <Form.Item name="documento" label="Documento que debe cambiar">
-          <Select allowClear options={listaDe(c.documentos.map((d) => d.tipo))} />
+          <Selector allowClear options={listaDe(c.documentos.map((d) => d.tipo))} />
         </Form.Item>
         <Form.Item name="detalle" label="Qué debe corregir" rules={REQ}>
           <Input.TextArea rows={2} />

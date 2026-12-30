@@ -135,9 +135,8 @@ function Interior() {
           ))}
         </div>
         <div className="marco__pie">
-          <small className="marco__orion">
-            Con tecnología de
-            <img src="./img/ORION_logo_negativo.svg" alt="ORION" width={249} height={140} />
+          <small className="marco__firma">
+            Con tecnología de <strong>Kilonova</strong>
           </small>
         </div>
       </nav>
