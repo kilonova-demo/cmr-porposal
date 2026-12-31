@@ -160,26 +160,6 @@
   margin-left: auto;
 }
 
-/* Barra de acciones en grupo */
-.grupal {
-  position: sticky;
-  top: 4.75rem;
-  z-index: 4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
-  background: linear-gradient(110deg, #d3deff, #e2d6fe);
-  box-shadow: var(--sombra-alta);
-  animation: subir 0.35s var(--suave);
-}
-.grupal__lista.ant-select {
-  width: 15rem;
-}
-
 /* Consulta de listas en curso */
 .consulta {
   display: grid;
@@ -227,15 +207,7 @@
   gap: 0 1rem;
 }
 @media (max-width: 60rem) {
-  .grupal {
-    top: calc(var(--alto-demo, 0rem) + 0.25rem);
-  }
   .filtros__final {
     margin-left: 0;
-  }
-}
-@media (max-width: 60rem) {
-  .grupal {
-    position: static;
   }
 }

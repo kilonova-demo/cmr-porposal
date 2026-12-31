@@ -1,4 +1,4 @@
-import { FileTextOutlined, WarningFilled } from '@ant-design/icons';
+import { FileTextOutlined, SearchOutlined, WarningFilled } from '@ant-design/icons';
 import { Alert, Button, Form, Input, Radio } from 'antd';
 import { NotaApi } from '@/components/Ayuda';
 import { InformeAgente } from '@/components/InformeAgente';
@@ -21,7 +21,7 @@ import {
 import { DialogoForma, listaDe, REQ } from '@/components/DialogoForma';
 import { Avance, RecorridoVinculacion } from '@/components/RecorridoVinculacion';
 import { CAUSAS_DEVOLUCION } from '@/domain/datos';
-import { duracion, fecha } from '@/domain/formato';
+import { duracion, fecha, llano } from '@/domain/formato';
 import {
   clienteDe,
   documentosExigidos,
@@ -49,13 +49,28 @@ export function Vinculaciones() {
   const rol = useRol();
   const [estado, setEstado] = useState<Vinculacion['estado']>();
   const mios = new Set(visibles(e, rol).map((c) => c.id));
-  const lista = e.vinculaciones.filter(
-    (v) => mios.has(v.clienteId) && (!estado || v.estado === estado),
-  );
+  const [q, setQ] = useState('');
+  const lista = e.vinculaciones
+    .filter(
+      (v) =>
+        mios.has(v.clienteId) &&
+        (!estado || v.estado === estado) &&
+        llano(`${clienteDe(e, v.clienteId).nombre} ${v.id}`).includes(llano(q.trim())),
+    )
+    .sort((a, b) => b.inicio - a.inicio);
   return (
     <Pagina titulo="Vinculación" subtitulo="Registro, validación y firmas de cada cliente nuevo.">
       <Panel>
         <div className="filtros">
+          <Input
+            className="filtros__buscar"
+            prefix={<SearchOutlined />}
+            placeholder="Cliente o número"
+            aria-label="Buscar vinculación"
+            value={q}
+            onChange={(x) => setQ(x.target.value)}
+            allowClear
+          />
           <Selector
             className="filtros__lista"
             allowClear

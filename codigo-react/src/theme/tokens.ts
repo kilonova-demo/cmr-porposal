@@ -10,6 +10,14 @@ export const tokens = {
   'marca-3': '#4f74f5',
   naranja: '#f39a2d',
   'naranja-claro': '#ffc766',
+  // Korvus: azules de Kilonova y un naranja cálido. No cambian por cliente
+  'korvus-1': '#000050',
+  'korvus-2': '#003d8e',
+  'korvus-3': '#2ea3f2',
+  'korvus-4': '#8fd0ff',
+  'korvus-calido': '#f28c28',
+  'deg-korvus':
+    'radial-gradient(60vmax 46vmax at 12% 8%, #cfe6ff 0%, transparent 70%), radial-gradient(56vmax 44vmax at 92% 14%, #e4dbff 0%, transparent 70%), radial-gradient(60vmax 40vmax at 70% 104%, #ffe9cf 0%, transparent 70%), #f5f8ff',
   // Neutros con tinte de marca
   marino: '#1b2150',
   'marino-2': '#2746bd',

@@ -49,3 +49,7 @@
 .tarjeta-cliente__pie small:last-child {
   text-align: right;
 }
+.clientes__paginas.ant-pagination {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}

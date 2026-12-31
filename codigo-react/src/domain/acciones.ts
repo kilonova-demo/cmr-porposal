@@ -9,12 +9,15 @@ import {
   NOMBRE_ACTOR,
   nombreRol,
   pasoActual,
+  pendientes,
   plazo,
   plazoCaso,
   productoDe,
   usuarioDe,
   validaciones,
   vinculacionDe,
+  type AccionGrupo,
+  type Pendiente,
 } from './reglas';
 import type {
   Actor,
@@ -1279,6 +1282,89 @@ export const prefiltroCupo = (e: Estado, clienteId: string) => {
 };
 
 /* ---------- Acciones en grupo ---------- */
+/** Hace una acción de la bandeja. Devuelve el motivo si no se pudo. */
+function resolver(
+  e: Estado,
+  rol: Rol,
+  p: Pendiente,
+  accion: AccionGrupo,
+  d: { texto?: string; causa?: string; fecha?: string },
+): string {
+  const texto = d.texto ?? '';
+  const id = p.clave;
+  switch (accion) {
+    case 'validar': {
+      const falta = aprobarDatos(e, rol, id);
+      return falta && `No cumple: ${falta.toLowerCase()}`;
+    }
+    case 'aprobar':
+    case 'devolver': {
+      const decision = accion === 'aprobar' ? 'Aprobada' : 'Devuelta';
+      if (p.tipo === 'Vinculación') aprobarPaso(e, rol, id, texto);
+      else if (p.tipo === 'Campaña') decidirCampana(e, rol, id, decision, texto);
+      else decidirPrecioEspecial(e, rol, id, decision, texto);
+      return '';
+    }
+    case 'responder':
+      responderCaso(e, rol, id, texto, false);
+      return '';
+    case 'tomar':
+      gestionarAlerta(e, rol, id, 'En gestión', 'Tomó la alerta');
+      return '';
+    case 'cerrar':
+      if (p.pqr) cerrarCaso(e, rol, id, d.causa!, texto);
+      else gestionarAlerta(e, rol, id, 'Cerrada', texto);
+      return '';
+    case 'escalar':
+      if (p.pqr) escalarCaso(e, rol, id, texto);
+      else gestionarAlerta(e, rol, id, 'Escalada', texto);
+      return '';
+    case 'enviar':
+      if (p.tipo === 'Actualización') pedirActualizacion(e, rol, p.clienteId!);
+      else {
+        avisar(e, {
+          para: 'cliente',
+          clienteId: p.clienteId,
+          texto: `Su producto ${id} está por vencer. Cuéntenos si lo renueva.`,
+        });
+        auditar(e, rol, 'Avisó un vencimiento', id, 'Aviso enviado por correo', p.clienteId);
+      }
+      e.enEspera[id] = e.ahora + 3 * DIA;
+      return '';
+    case 'completar':
+      delete e.prospectos.find((x) => x.id === id)!.proxima;
+      auditar(e, rol, 'Completó una actividad', p.cliente, p.titulo);
+      return '';
+    case 'reprogramar':
+      agendarActividad(e, rol, id, { texto: p.titulo, fecha: d.fecha! });
+      return '';
+    case 'reintentar':
+      reintentar(e, rol, id);
+      return '';
+  }
+}
+/**
+ * Aplica una acción a varias tareas de la bandeja. Solo a las que siguen pendientes y la admiten:
+ * así se respetan los permisos. Cada una queda en la auditoría por separado.
+ */
+export function resolverGrupo(
+  e: Estado,
+  rol: Rol,
+  claves: string[],
+  accion: AccionGrupo,
+  d: { texto?: string; causa?: string; fecha?: string } = {},
+) {
+  const elegidas = new Set(claves);
+  const fallidas: { clave: string; cliente: string; ruta: string; motivo: string }[] = [];
+  let hechas = 0;
+  for (const p of pendientes(e, rol)) {
+    if (!elegidas.has(p.clave) || !p.acciones.includes(accion)) continue;
+    const motivo = resolver(e, rol, p, accion, d);
+    if (motivo) fallidas.push({ clave: p.clave, cliente: p.cliente, ruta: p.ruta, motivo });
+    else hechas++;
+  }
+  return { hechas, fallidas };
+}
 export const moverProspectos = (
   e: Estado,
   actor: Actor,

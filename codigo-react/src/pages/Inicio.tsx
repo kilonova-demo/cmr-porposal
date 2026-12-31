@@ -24,6 +24,8 @@ import { useEstado } from '@/hooks/useCrm';
 import { useRol } from '@/providers/SesionProvider';
 import './Inicio.css';
 
+/** Los más urgentes. El resto está en la bandeja. */
+const EN_INICIO = 6;
 /** Administración no tiene metas: ve si el sistema está bien. */
 const sistema = (e: Estado): Barra[] => {
   const bien = e.integraciones.filter((i) => i.estado === 'En línea').length;
@@ -158,10 +160,15 @@ export function Inicio() {
         <Cifras cifras={cifras} />
       </div>
       <div className="rejilla rejilla--lado">
-        <Panel titulo="Mis pendientes">
+        <Panel
+          titulo="Mis pendientes"
+          extra={
+            l.length > EN_INICIO && <Link to="/bandeja">Ver los {l.length} en la bandeja</Link>
+          }
+        >
           {l.length ? (
             <ul className="pendientes">
-              {l.map((p) => (
+              {l.slice(0, EN_INICIO).map((p) => (
                 <li className="pendiente" key={p.clave}>
                   <span>
                     <Etiqueta>{p.tipo}</Etiqueta>

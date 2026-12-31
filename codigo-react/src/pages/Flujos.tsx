@@ -64,7 +64,7 @@ export function Flujos() {
   const mios = pendientes(e, rol).filter(
     (p) => p.tipo === 'Vinculación' || (p.tipo === 'Precio especial' && rol === 'gerencia'),
   );
-  const [cotizacion, setCotizacion] = useState<string>();
+  const [cotizacion, setCotizacion] = useVista('cotizacion', '');
   return (
     <Pagina titulo="Flujos" subtitulo="Aprobaciones, alertas y diseño de los procesos.">
       <Tabs
@@ -118,7 +118,9 @@ export function Flujos() {
           },
         ]}
       />
-      {cotizacion && <RevisarPrecio id={cotizacion} alCerrar={() => setCotizacion(undefined)} />}
+      {mios.some((p) => p.clave === cotizacion) && (
+        <RevisarPrecio id={cotizacion} alCerrar={() => setCotizacion('')} />
+      )}
     </Pagina>
   );
 }
@@ -194,16 +196,23 @@ function Alertas() {
   const rol = useRol();
   const [accion, setAccion] = useState<{ a: AlertaSarlaft; estado: AlertaSarlaft['estado'] }>();
   const mios = new Set(visibles(e, rol).map((c) => c.id));
+  const [una, setUna] = useVista('alerta', '');
   const mia = (a: AlertaSarlaft) =>
     a.estado !== 'Cerrada' && rol === (a.estado === 'Escalada' ? 'gerencia' : 'cumplimiento');
   return (
     <Panel
       titulo="Alertas del monitoreo transaccional"
-      extra={<small>Las genera el sistema corporativo. Aquí se gestionan.</small>}
+      extra={
+        una ? (
+          <Button onClick={() => setUna('')}>Ver todas las alertas</Button>
+        ) : (
+          <small>Las genera el sistema corporativo. Aquí se gestionan.</small>
+        )
+      }
     >
       <Tabla<AlertaSarlaft>
         rowKey="id"
-        dataSource={e.alertas.filter((a) => mios.has(a.clienteId))}
+        dataSource={e.alertas.filter((a) => mios.has(a.clienteId) && (!una || a.id === una))}
         columns={[
           {
             title: 'Alerta',

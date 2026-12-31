@@ -105,7 +105,7 @@ export function Servicio() {
       />
       <div className="rejilla rejilla--lado">
         <Panel
-          titulo="Bandeja"
+          titulo="Casos"
           extra={
             <Selector
               className="filtros__lista"

@@ -1,4 +1,4 @@
-# CRM Corficolombiana · Maqueta
+# Korvus CRM · Corficolombiana · Maqueta
 
 Maqueta funcional con datos ficticios para la mesa técnica del CRM. Vite 5, React 18, TypeScript estricto y Ant Design 5. Es una demostración: no hay servidor, integraciones ni autenticación reales.
 
@@ -44,6 +44,15 @@ Reglas: cada componente tiene su CSS con clases BEM al lado, sin la propiedad `s
 
 Pendiente al conectar el backend: hoy una sola consulta trae todos los datos. Conviene separarla por recurso, con paginación.
 
+## Bandeja
+
+Reúne lo que cada perfil tiene por hacer. Tiene tipologías con su cuenta, filtros, agrupación y acciones en grupo sobre todas las páginas.
+
+- Las reglas están en `pendientes` (`src/domain/reglas.ts`) y `resolverGrupo` (`src/domain/acciones.ts`). Los textos, en `src/domain/bandeja.ts`.
+- Cada tarea trae las acciones que admite en grupo, según los permisos del rol. Severidad, coincidencias en listas y cupos se deciden una a una.
+- Cada tarea queda en la auditoría por separado.
+- `src/domain/volumen.ts` agrega 50 clientes ficticios con trámites, casos, alertas y solicitudes.
+
 ## Roles y permisos (RBAC)
 
 La persona recibe un rol y el rol trae los permisos: ver, crear, editar, aprobar o exportar en cada módulo. El alcance limita la entidad y los datos sensibles. Se configura en Administración › Roles y permisos. Los controles son de pantalla: no hay servidor que los haga cumplir.
@@ -56,7 +65,7 @@ La persona recibe un rol y el rol trae los permisos: ver, crear, editar, aprobar
 - Valor de las metas por perfil, etapas del embudo y permisos.
 - Límite de 50 prospectos por persona del equipo comercial.
 - Límite de uso de la API (600 solicitudes por minuto) y nombres de sus operaciones.
-- El nombre y el símbolo del CRM son provisionales.
+- La marca es Korvus. El símbolo está en `src/components/Korvus/`: tres cintas suaves alrededor de un anillo, con los azules de Kilonova y un naranja cálido.
 - Precio especial: Gerencia aprueba la solicitud y Tesorería informa el precio. El CRM nunca lo fija (sección de precios del anexo).
 
 ## Aspecto visual

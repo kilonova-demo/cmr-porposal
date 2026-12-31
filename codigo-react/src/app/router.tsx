@@ -8,6 +8,7 @@ import { MainLayout } from '@/layouts/MainLayout/MainLayout';
 const pagina = <M extends Record<string, unknown>>(m: () => Promise<M>, nombre: keyof M) =>
   lazy(async () => ({ default: (await m())[nombre] as ComponentType }));
 const Administracion = pagina(() => import('@/pages/Administracion'), 'Administracion');
+const Bandeja = pagina(() => import('@/pages/Bandeja'), 'Bandeja');
 const Clientes = pagina(() => import('@/pages/Clientes'), 'Clientes');
 const Comercial = pagina(() => import('@/pages/Comercial'), 'Comercial');
 const Conocimiento = pagina(() => import('@/pages/Conocimiento'), 'Conocimiento');
@@ -36,6 +37,7 @@ export const router = createHashRouter([
         element: <CrmLayout />,
         children: [
           { path: 'inicio', element: <Inicio /> },
+          { path: 'bandeja', element: <Bandeja /> },
           con('clientes', 'clientes', <Clientes />),
           con('clientes/:id', 'clientes', <FichaCliente />),
           con('comercial', 'comercial', <Comercial />),

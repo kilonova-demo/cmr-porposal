@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Cargando } from '@/components/Cargando';
 import { DobleFactor } from '@/components/comunes';
+import { LogoKorvus } from '@/components/Korvus/Korvus';
 import { Selector } from '@/components/Selector';
 import type { Rol } from '@/domain/tipos';
 import { useEstado } from '@/hooks/useCrm';
@@ -25,7 +26,7 @@ export function PantallaAcceso({ titulo, lema, texto, etiqueta, opciones, alEntr
   const [entrando, setEntrando] = useState(false);
   useEffect(() => {
     if (!entrando) return;
-    const t = setTimeout(() => alEntrar(quien), 1100);
+    const t = setTimeout(() => alEntrar(quien), 1500);
     return () => clearTimeout(t);
     // Solo depende de la entrada: alEntrar cambia en cada pintura
   }, [entrando]);
@@ -34,9 +35,9 @@ export function PantallaAcceso({ titulo, lema, texto, etiqueta, opciones, alEntr
       {entrando && <Cargando pantalla texto="Preparando su espacio de trabajo" />}
       <div className="acceso__lado">
         <img className="acceso__foto" src="./img/edificio.webp" alt="" />
-        <p className="acceso__firma">
-          Con tecnología de <strong>Kilonova</strong>
-        </p>
+        <div className="acceso__firma">
+          <LogoKorvus negativo movimiento="entrada" />
+        </div>
         <div>
           <h1>{lema}</h1>
           <p>{texto}</p>
@@ -92,7 +93,7 @@ export function Acceso() {
   const navegar = useNavigate();
   return (
     <PantallaAcceso
-      titulo="Ingrese al CRM"
+      titulo="Ingrese a Korvus"
       lema="Cada cliente, una sola historia"
       texto="Prospección, vinculación, negociación y servicio en un mismo lugar, con el rastro de cada decisión."
       etiqueta="Usuario corporativo"

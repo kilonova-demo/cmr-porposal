@@ -79,6 +79,19 @@
   background: var(--deg-naranja);
   color: #241400;
 }
+.marco__cuenta {
+  margin-left: auto;
+  min-width: 2rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.16);
+  font: 600 0.8125rem/1.4 var(--letra);
+  text-align: center;
+}
+.marco__enlace.active .marco__cuenta {
+  background: var(--azul-suave);
+  color: var(--azul-texto);
+}
 .marco__menu :focus-visible {
   outline-color: var(--naranja-claro);
   outline-offset: -0.125rem;
@@ -86,15 +99,6 @@
 .marco__pie {
   margin-top: auto;
   padding: 1rem 0.5rem 0.5rem;
-}
-.marco__firma {
-  color: #d5deff;
-}
-.marco__firma strong {
-  display: block;
-  color: #fff;
-  font: 600 1.375rem/1.2 var(--letra-titulo);
-  letter-spacing: -0.03em;
 }
 .marco__lienzo {
   position: relative;

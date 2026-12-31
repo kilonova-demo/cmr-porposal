@@ -388,12 +388,35 @@ export function cadena(e: Estado, nodo: NodoGrupo) {
 /** Tiempo de Gerencia para revisar una solicitud de precio. Es un supuesto. */
 const HORAS_PRECIO = 4;
 
+/** Acciones que admiten varias tareas a la vez. */
+export type AccionGrupo =
+  | 'validar'
+  | 'aprobar'
+  | 'devolver'
+  | 'responder'
+  | 'cerrar'
+  | 'escalar'
+  | 'tomar'
+  | 'enviar'
+  | 'completar'
+  | 'reprogramar'
+  | 'reintentar';
+
 export interface Pendiente {
   clave: string;
   titulo: string;
   detalle: string;
   ruta: string;
+  /** Tipología de la bandeja */
   tipo: string;
+  /** Qué hay que hacer, dentro de la tipología */
+  tarea: string;
+  cliente: string;
+  clienteId?: string;
+  /** Es una petición, queja, reclamo o consulta */
+  pqr?: boolean;
+  /** Vacío: se decide abriéndola */
+  acciones: AccionGrupo[];
   nivel: Nivel;
   restante?: number;
 }
@@ -403,6 +426,8 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
   const mios = new Set(visibles(e, rol).map((c) => c.id));
   const nombre = (id: string) => clienteDe(e, id).nombre;
   const l: Pendiente[] = [];
+  /** Solo las acciones que su rol tiene permitidas */
+  const si = (permiso: Permiso, ...a: AccionGrupo[]) => (puede(e, rol, permiso) ? a : []);
   for (const v of e.vinculaciones) {
     const p = v.estado === 'curso' && pasoActual(v);
     if (!p || !mios.has(v.clienteId)) continue;
@@ -414,6 +439,17 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
         detalle: `${nombre(v.clienteId)} · ${v.id}`,
         ruta: `/vinculaciones/${v.id}`,
         tipo: 'Vinculación',
+        tarea: p.nombre,
+        cliente: nombre(v.clienteId),
+        clienteId: v.clienteId,
+        acciones:
+          p.responsable !== rol
+            ? []
+            : p.tipo === 'datos'
+              ? si('vinculaciones:editar', 'validar')
+              : p.tipo === 'aprobacion' || p.tipo === 'tarea'
+                ? si('vinculaciones:aprobar', 'aprobar')
+                : [],
         nivel: z.nivel,
         restante: z.restante,
       });
@@ -427,6 +463,16 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
         detalle: `${nombre(c.clienteId)} · ${c.id}`,
         ruta: `/servicio/${c.id}`,
         tipo: c.tipo,
+        pqr: true,
+        tarea: c.asunto,
+        cliente: nombre(c.clienteId),
+        clienteId: c.clienteId,
+        acciones: si(
+          'servicio:editar',
+          'responder',
+          'cerrar',
+          ...(c.estado === 'Escalado' ? [] : (['escalar'] as const)),
+        ),
         nivel: z.nivel,
         restante: z.restante,
       });
@@ -442,8 +488,19 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
         clave: a.id,
         titulo: a.texto,
         detalle: `${nombre(a.clienteId)} · ${a.id}`,
-        ruta: '/flujos?vista=alertas',
+        ruta: `/flujos?vista=alertas&alerta=${a.id}`,
         tipo: 'Alerta SARLAFT',
+        tarea: a.texto,
+        cliente: nombre(a.clienteId),
+        clienteId: a.clienteId,
+        acciones: si(
+          'flujos',
+          ...(a.estado === 'Recibida'
+            ? (['tomar'] as const)
+            : a.estado === 'En gestión'
+              ? (['cerrar', 'escalar'] as const)
+              : (['cerrar'] as const)),
+        ),
         nivel: z.nivel,
         restante: z.restante,
       });
@@ -459,8 +516,14 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
       clave: c.id,
       titulo: aprueba ? 'Solicitud de precio especial' : 'Ajustar la solicitud de precio',
       detalle: `${nombre(c.clienteId)} · ${c.id}`,
-      ruta: aprueba ? '/flujos?vista=aprobaciones' : '/comercial?ver=cotizaciones',
+      ruta: aprueba
+        ? `/flujos?vista=aprobaciones&cotizacion=${c.id}`
+        : '/comercial?ver=cotizaciones',
       tipo: 'Precio especial',
+      tarea: aprueba ? 'Solicitud de precio especial' : 'Ajustar la solicitud',
+      cliente: nombre(c.clienteId),
+      clienteId: c.clienteId,
+      acciones: aprueba ? si('comercial:aprobar', 'aprobar', 'devolver') : [],
       nivel: z.nivel,
       restante: z.restante,
     });
@@ -475,6 +538,9 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
         detalle: c.nombre,
         ruta: `/comercial?ver=campanas&campana=${c.id}`,
         tipo: 'Campaña',
+        tarea: aprueba ? 'Aprobar una campaña' : 'Ajustar una campaña',
+        cliente: 'Varios clientes',
+        acciones: aprueba ? si('comercial:aprobar', 'aprobar', 'devolver') : [],
         nivel: 'normal',
       });
   }
@@ -487,6 +553,10 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
           detalle: `${nombre(s.clienteId)} · ${s.id}`,
           ruta: `/clientes/${s.clienteId}?ver=productos`,
           tipo: 'Cupo',
+          tarea: 'Decidir en comité',
+          cliente: nombre(s.clienteId),
+          clienteId: s.clienteId,
+          acciones: [],
           nivel: 'normal',
         });
   if (rol === 'comercial')
@@ -501,6 +571,9 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
           detalle: p.nombre,
           ruta: `/comercial?oportunidad=${p.id}`,
           tipo: 'Actividad',
+          tarea: p.proxima.texto,
+          cliente: p.nombre,
+          acciones: si('comercial:editar', 'completar', 'reprogramar'),
           nivel: r < 0 ? 'vencido' : 'normal',
           restante: r,
         });
@@ -515,6 +588,10 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
           detalle: c.nombre,
           ruta: `/clientes/${c.id}`,
           tipo: 'Actualización',
+          tarea: 'Actualizar datos del cliente',
+          cliente: c.nombre,
+          clienteId: c.id,
+          acciones: si('clientes:editar', 'enviar'),
           nivel: r < 0 ? 'vencido' : 'aviso',
           restante: r,
         });
@@ -527,6 +604,10 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
             detalle: c.nombre,
             ruta: `/clientes/${c.id}?ver=productos`,
             tipo: 'Renovación',
+            tarea: 'Avisar el vencimiento',
+            cliente: c.nombre,
+            clienteId: c.id,
+            acciones: si('clientes:editar', 'enviar'),
             nivel: 'normal',
             restante: aMs(p.vence) - e.ahora,
           });
@@ -540,10 +621,15 @@ export function pendientes(e: Estado, rol: Rol): Pendiente[] {
           detalle: i.error ?? '',
           ruta: '/administracion?ver=integraciones',
           tipo: 'Integración',
+          tarea: 'Revisar un error',
+          cliente: 'Sin cliente',
+          acciones: si('administracion:editar', 'reintentar'),
           nivel: 'aviso',
         });
   const peso = { vencido: 0, aviso: 1, normal: 2, cerrado: 3 };
-  return l.sort((a, b) => peso[a.nivel] - peso[b.nivel] || (a.restante ?? 0) - (b.restante ?? 0));
+  return l
+    .filter((x) => !(e.enEspera[x.clave] > e.ahora))
+    .sort((a, b) => peso[a.nivel] - peso[b.nivel] || (a.restante ?? 0) - (b.restante ?? 0));
 }
 
 /** Completitud, exactitud y oportunidad del dato (REQ-060). */

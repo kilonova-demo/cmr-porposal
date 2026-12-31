@@ -427,6 +427,8 @@ export interface Aviso {
 export interface Estado {
   ahora: number;
   consecutivo: number;
+  /** Tareas de la bandeja que esperan al cliente, y hasta cuándo */
+  enEspera: Record<string, number>;
   usuarios: Usuario[];
   roles: RolDefinido[];
   equipo: Persona[];

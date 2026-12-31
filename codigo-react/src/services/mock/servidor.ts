@@ -4,7 +4,7 @@ import { completarEjemplo, prepararEscena } from '@/domain/escenas';
 import type { Estado } from '@/domain/tipos';
 
 /** Suba la versión si cambia el modelo. */
-const CLAVE = 'crm-corfi-v4';
+const CLAVE = 'crm-corfi-v5';
 /** Cada acción consume unos minutos del reloj simulado, para que los tramos se puedan medir. */
 const POR_ACCION = 7 * 60_000;
 

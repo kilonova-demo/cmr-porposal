@@ -1,11 +1,11 @@
-# CRM para Corficolombiana
+# Korvus, CRM para Corficolombiana
 
 Propuesta de CRM con tecnología de Kilonova.
 
 | Carpeta | Contenido |
 |---|---|
 | `/` (raíz) | Maqueta del CRM, ya compilada |
-| `presentacion/` | Presentación para el cliente, 17 diapositivas |
+| `presentacion/` | Presentación para el cliente, 18 diapositivas |
 | `codigo-react/` | Código fuente de la maqueta (Vite, React 18, TypeScript, Ant Design 5 y TanStack Query) |
 
 La maqueta usa datos ficticios. No tiene servidor, integraciones ni autenticación reales.

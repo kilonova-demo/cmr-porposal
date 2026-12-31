@@ -1,5 +1,5 @@
 import { AppstoreOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import { Input, Segmented } from 'antd';
+import { Input, Segmented, Pagination } from 'antd';
 import { Selector } from '@/components/Selector';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,6 +12,8 @@ import { useEstado } from '@/hooks/useCrm';
 import { useRol } from '@/providers/SesionProvider';
 import { useVista } from '@/hooks/useVista';
 import './Clientes.css';
+
+const POR_PAGINA = 12;
 
 export function Clientes() {
   const e = useEstado();
@@ -27,6 +29,8 @@ export function Clientes() {
       (!estado || c.estado === estado) &&
       (!sector || c.sector === sector),
   );
+  const [elegida, setPagina] = useState(1);
+  const pagina = Math.min(elegida, Math.max(1, Math.ceil(lista.length / POR_PAGINA)));
   const unicos = <T,>(l: T[]) => [...new Set(l)];
   return (
     <Pagina
@@ -80,26 +84,37 @@ export function Clientes() {
         </div>
         {vista === 'tarjetas' ? (
           lista.length ? (
-            <div className="clientes__tarjetas">
-              {lista.map((c) => (
-                <Link className="tarjeta-cliente" key={c.id} to={`/clientes/${c.id}`}>
-                  <span className="tarjeta-cliente__cabeza">
-                    <Avatar nombre={c.nombre} grande />
-                    <EstadoDeCliente estado={c.estado} />
-                  </span>
-                  <span>
-                    <strong>{c.nombre}</strong>
-                    <small>
-                      {c.tipoDoc} {c.documento}
-                    </small>
-                  </span>
-                  <span className="tarjeta-cliente__pie">
-                    <small>{c.sector}</small>
-                    <small>{c.responsable}</small>
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <>
+              <div className="clientes__tarjetas">
+                {lista.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map((c) => (
+                  <Link className="tarjeta-cliente" key={c.id} to={`/clientes/${c.id}`}>
+                    <span className="tarjeta-cliente__cabeza">
+                      <Avatar nombre={c.nombre} grande />
+                      <EstadoDeCliente estado={c.estado} />
+                    </span>
+                    <span>
+                      <strong>{c.nombre}</strong>
+                      <small>
+                        {c.tipoDoc} {c.documento}
+                      </small>
+                    </span>
+                    <span className="tarjeta-cliente__pie">
+                      <small>{c.sector}</small>
+                      <small>{c.responsable}</small>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              <Pagination
+                className="clientes__paginas"
+                current={pagina}
+                pageSize={POR_PAGINA}
+                total={lista.length}
+                hideOnSinglePage
+                showSizeChanger={false}
+                onChange={setPagina}
+              />
+            </>
           ) : (
             <p className="vacio">No hay clientes con estos filtros.</p>
           )

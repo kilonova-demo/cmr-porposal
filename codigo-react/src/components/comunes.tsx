@@ -79,7 +79,7 @@ const ICONOS: Record<string, ReactNode> = {
   'Mis metas': <TrophyOutlined />,
   'Estado del sistema': <SafetyOutlined />,
   'Cerrado en el mes, por persona': <RiseOutlined />,
-  Bandeja: <InboxOutlined />,
+  Casos: <InboxOutlined />,
   Causas: <BarChartOutlined />,
   'Causas de las PQR': <BarChartOutlined />,
   'Causas de devolución': <RollbackOutlined />,
@@ -307,7 +307,12 @@ export function Tabla<T extends object>(p: TableProps<T>) {
   return (
     <Table<T>
       size="middle"
-      pagination={false}
+      pagination={{
+        defaultPageSize: 10,
+        pageSizeOptions: [10, 25, 50],
+        showSizeChanger: true,
+        hideOnSinglePage: (p.dataSource?.length ?? 0) <= 10,
+      }}
       scroll={{ x: 640 }}
       locale={{ emptyText: <p className="vacio">No hay registros con estos filtros.</p> }}
       {...p}

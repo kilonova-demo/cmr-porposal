@@ -8,41 +8,32 @@
   font-family: var(--letra-titulo);
   font-weight: 500;
 }
-.cargando svg {
-  width: 4.5rem;
-  height: 4.5rem;
-}
-.cargando__trazo {
-  fill: none;
-  stroke: url(#deg-naranja);
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 38 62;
-  animation: recorrer 1.6s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
-}
-.cargando__hoja {
-  fill: var(--azul);
-  animation: latir 1.6s ease-in-out infinite;
+.cargando .korvus {
+  width: 5rem;
 }
 .cargando--pantalla {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: var(--deg-marco);
-  color: #fff;
+  background: var(--deg-korvus);
+  color: var(--korvus-1);
   animation: aparecer 0.35s ease-out;
 }
-.cargando--pantalla .cargando__hoja {
-  fill: #fff;
+.cargando--pantalla .korvus {
+  width: 9rem;
+  animation: korvus-entrar 0.9s var(--suave) backwards;
 }
-@keyframes recorrer {
-  to {
-    stroke-dashoffset: -100;
-  }
+.cargando--pantalla .korvus-palabra {
+  height: 2.25rem;
+  animation: destapar 0.7s var(--suave) 0.3s backwards;
 }
-@keyframes latir {
-  50% {
-    opacity: 0.35;
+.cargando--pantalla .cargando__texto {
+  color: var(--tinta-2);
+}
+@keyframes destapar {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-0.75rem);
   }
 }
 @keyframes aparecer {
@@ -71,8 +62,15 @@
   width: 16rem;
   height: 2.5rem;
 }
-.esqueleto .esqueleto__hoja {
+.esqueleto__hoja {
+  display: grid;
+  place-content: center;
   height: 20rem;
+  border-radius: 1.75rem 0.625rem 1.75rem 0.625rem;
+  background: #eceffd;
+}
+.esqueleto__hoja .korvus {
+  width: 5rem;
 }
 @keyframes brillo {
   from {

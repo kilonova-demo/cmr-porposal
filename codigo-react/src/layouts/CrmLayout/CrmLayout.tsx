@@ -6,6 +6,7 @@ import {
   BookOutlined,
   CustomerServiceOutlined,
   FunnelPlotOutlined,
+  InboxOutlined,
   LogoutOutlined,
   SafetyCertificateOutlined,
   SearchOutlined,
@@ -17,9 +18,10 @@ import { AutoComplete, Badge, Button, Drawer, Input, Tooltip } from 'antd';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Esqueleto } from '@/components/Cargando';
+import { LogoKorvus } from '@/components/Korvus/Korvus';
 import { Avatar, Icono } from '@/components/comunes';
 import { fechaHora, llano } from '@/domain/formato';
-import { puede, usuarioDe, visibles } from '@/domain/reglas';
+import { pendientes, puede, usuarioDe, visibles } from '@/domain/reglas';
 import type { Modulo } from '@/domain/tipos';
 import { useEjecutar, useEstado } from '@/hooks/useCrm';
 import { useCambiarSesion, useRol, useSesion } from '@/providers/SesionProvider';
@@ -27,6 +29,7 @@ import { Acceso } from '@/pages/Acceso';
 
 const MENU: { a: string; texto: string; icono: ReactNode; modulo?: Modulo }[] = [
   { a: '/inicio', texto: 'Inicio', icono: <AppstoreOutlined /> },
+  { a: '/bandeja', texto: 'Bandeja', icono: <InboxOutlined /> },
   { a: '/clientes', texto: 'Clientes', icono: <TeamOutlined />, modulo: 'clientes' },
   { a: '/comercial', texto: 'Comercial', icono: <FunnelPlotOutlined />, modulo: 'comercial' },
   {
@@ -71,6 +74,7 @@ function Interior() {
   const contenido = useRef<HTMLElement>(null);
   const lienzo = useRef<HTMLDivElement>(null);
   const usuario = usuarioDe(e, rol);
+  const tareas = pendientes(e, rol).length;
   const mios = e.avisos.filter((a) => a.para === rol);
   const nuevos = mios.filter((a) => !a.leido).length;
 
@@ -107,13 +111,16 @@ function Interior() {
             <NavLink className="marco__enlace" key={m.a} to={m.a}>
               {m.icono}
               {m.texto}
+              {m.a === '/bandeja' && !!tareas && (
+                <span className="marco__cuenta" aria-label={`${tareas} por hacer`}>
+                  {tareas}
+                </span>
+              )}
             </NavLink>
           ))}
         </div>
         <div className="marco__pie">
-          <small className="marco__firma">
-            Con tecnología de <strong>Kilonova</strong>
-          </small>
+          <LogoKorvus negativo />
         </div>
       </nav>
       <div className="marco__lienzo" ref={lienzo}>

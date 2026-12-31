@@ -1,0 +1,91 @@
+.korvus {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.korvus-tono stop {
+  stop-color: var(--korvus-3);
+}
+.korvus-tono stop:first-child {
+  stop-color: var(--korvus-2);
+}
+.korvus-tono--negativo stop:first-child {
+  stop-color: var(--korvus-4);
+}
+.korvus-tono--interior stop:not(:first-child) {
+  stop-color: var(--korvus-calido);
+}
+.korvus__cinta {
+  fill: url(#korvus-cinta);
+}
+.korvus__interior {
+  fill: url(#korvus-interior);
+}
+.korvus__anillo {
+  fill: none;
+  stroke: var(--korvus-2);
+}
+.korvus--negativo .korvus__cinta {
+  fill: url(#korvus-cinta-negativo);
+}
+.korvus--negativo .korvus__interior {
+  fill: url(#korvus-interior-negativo);
+}
+.korvus--negativo .korvus__anillo {
+  stroke: var(--korvus-4);
+}
+
+/* Gira al revés del reloj: las cintas quedan como estela */
+.korvus--carga .korvus__giro {
+  animation: korvus-giro 2.8s linear infinite;
+}
+.korvus--entrada {
+  animation: korvus-entrar 1.1s var(--suave) backwards;
+}
+@keyframes korvus-giro {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes korvus-entrar {
+  from {
+    opacity: 0;
+    transform: rotate(150deg) scale(0.6);
+  }
+}
+
+.korvus-palabra {
+  display: block;
+  height: 1em;
+  width: auto;
+  fill: currentcolor;
+}
+.korvus-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--korvus-1);
+}
+.korvus-logo--negativo {
+  color: #fff;
+}
+.korvus-logo > .korvus {
+  width: 2.75em;
+}
+.korvus-logo__texto {
+  display: grid;
+  gap: 0.3em;
+}
+.korvus-logo small {
+  color: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+/* Indicador de Ant Design */
+.ant-spin .korvus-espera {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -1.25rem;
+}

@@ -1,5 +1,6 @@
 import * as A from './acciones';
 import { estadoInicial } from './datos';
+import { conVolumen } from './volumen';
 import { FINALIDADES, FORMULARIO } from './formulario';
 import { HORA } from './formato';
 import { documentosExigidos, vinculacionDe } from './reglas';
@@ -136,7 +137,7 @@ const GUION: ((e: Estado) => void)[] = [
 ];
 
 export function prepararEscena(n: number): Estado {
-  const e = estadoInicial();
+  const e = conVolumen(estadoInicial());
   GUION.slice(0, n).forEach((f) => f(e));
   e.avisos.forEach((a) => (a.leido = true));
   return e;
@@ -258,6 +259,12 @@ export const ESCENAS: Escena[] = [
         ruta: '/servicio',
       },
       { texto: 'Gerencia responde y cierra con su causa.', rol: 'gerencia', ruta: '/servicio' },
+      {
+        texto:
+          'En la bandeja, agrupe por tarea, marque un grupo y respóndalo o ciérrelo de una vez.',
+        rol: 'servicio',
+        ruta: '/bandeja?tipo=Petición&por=tarea',
+      },
     ],
   },
   {

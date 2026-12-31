@@ -35,19 +35,12 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgb(16 28 77 / 0.55) 0%, transparent 26%),
+    linear-gradient(180deg, rgb(0 0 80 / 0.82) 0%, rgb(0 0 80 / 0.6) 16%, transparent 36%),
     linear-gradient(200deg, transparent 35%, rgb(18 33 98 / 0.72) 66%, #0f1a4a 100%),
     linear-gradient(120deg, rgb(47 85 224 / 0.38), rgb(120 86 220 / 0.14) 60%, transparent);
 }
-.acceso__lado .acceso__firma {
-  margin: 0;
-  font-size: 1rem;
-}
-.acceso__firma strong {
-  display: block;
-  color: #fff;
-  font: 600 2rem/1.1 var(--letra-titulo);
-  letter-spacing: -0.035em;
+.acceso__firma {
+  font-size: 1.75rem;
 }
 .acceso__lado h1 {
   max-width: 12ch;

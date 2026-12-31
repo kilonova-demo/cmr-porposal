@@ -2,7 +2,7 @@ import { aMs, DIA, HORA } from './formato';
 import type { Cliente, Estado, Meta, PasoFlujo, Prospecto, Relacion, Vinculacion } from './tipos';
 
 /** Todas las personas, empresas, cifras y documentos son ficticios. */
-const INICIO = Date.parse('2027-01-07T09:00:00-05:00');
+export const INICIO = Date.parse('2027-01-07T09:00:00-05:00');
 
 export const ENTIDADES = { matriz: 'Corficolombiana', filial: 'Filial de demostración' } as const;
 export const ETAPAS_OPORTUNIDAD = ['Identificado', 'Contactado', 'Visita', 'Propuesta'] as const;
@@ -37,7 +37,7 @@ export function digitoNit(nit: string) {
   const r = [...nit].reverse().reduce((s, d, i) => s + Number(d) * pesos[i], 0) % 11;
   return r > 1 ? 11 - r : r;
 }
-const nit = (n: string) => `${n}-${digitoNit(n)}`;
+export const nit = (n: string) => `${n}-${digitoNit(n)}`;
 
 /** Lista que devuelve el servicio corporativo simulado. */
 export const LISTA_SIMULADA = [
@@ -136,7 +136,7 @@ export const FLUJO_BASE: PasoFlujo[] = [
   },
 ];
 
-const rel = (
+export const rel = (
   id: string,
   persona: string,
   documento: string,
@@ -156,7 +156,7 @@ const doc = (tipo: string, dias: number) => ({
   fecha: INICIO - dias * DIA,
   estado: 'aprobado' as const,
 });
-const DOCS_EMPRESA = [
+export const DOCS_EMPRESA = [
   'RUT',
   'Certificado de existencia y representación legal',
   'Composición accionaria hasta beneficiario final',
@@ -165,7 +165,7 @@ const DOCS_EMPRESA = [
 ];
 
 type Base = Pick<Cliente, 'id' | 'nombre' | 'documento' | 'sector' | 'ciudad'> & Partial<Cliente>;
-const cliente = (c: Base): Cliente => {
+export const cliente = (c: Base): Cliente => {
   const correo = c.correo ?? `contacto@${c.id}.test`;
   return {
     tipo: 'juridica',
@@ -204,7 +204,7 @@ const cliente = (c: Base): Cliente => {
   };
 };
 
-const cursoEn = (pasoN: number, horasAtras: number): Vinculacion['pasos'] =>
+export const cursoEn = (pasoN: number, horasAtras: number): Vinculacion['pasos'] =>
   FLUJO_BASE.map((p, i) => ({
     ...p,
     estado: i < pasoN ? 'hecho' : i === pasoN ? 'curso' : 'pendiente',
@@ -378,7 +378,7 @@ const METAS: Meta[] = [
 ];
 
 const EMPRESAS = ['Velmora', 'Nubarena', 'Solvara', 'Marelva', 'Tundama Azul', 'Cerro Lumbre'];
-const RAMOS: [string, string, string][] = [
+export const RAMOS: [string, string, string][] = [
   ['Alimentos', 'Agroindustria', 'cdt'],
   ['Transportes', 'Transporte y logística', 'forward'],
   ['Constructora', 'Infraestructura', 'corfidiario'],
@@ -444,6 +444,7 @@ export function estadoInicial(): Estado {
   return {
     ahora: INICIO,
     consecutivo: 100,
+    enEspera: {},
     usuarios: [
       {
         rol: 'comercial',
