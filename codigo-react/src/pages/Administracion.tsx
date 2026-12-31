@@ -1,5 +1,6 @@
 import { CheckCircleFilled, DownloadOutlined, WarningFilled } from '@ant-design/icons';
 import { Button, Form, Input, InputNumber, Tabs } from 'antd';
+import { enPantalla } from '@/i18n/idioma';
 import { useAvisos } from '@/hooks/useAvisos';
 import { useState } from 'react';
 import { NotaApi } from '@/components/Ayuda';
@@ -117,7 +118,9 @@ export function Administracion() {
                   rowKey="n"
                   pagination={{ pageSize: 12, hideOnSinglePage: true }}
                   dataSource={e.auditoria.filter((x) =>
-                    llano(`${x.por} ${x.accion} ${x.objeto} ${x.detalle}`).includes(llano(q)),
+                    llano(
+                      [x.por, x.accion, x.objeto, x.detalle].map(enPantalla).join(' '),
+                    ).includes(llano(q)),
                   )}
                   columns={[
                     { title: 'N.º', dataIndex: 'n' },

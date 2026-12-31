@@ -20,6 +20,7 @@ import {
 import { NotaApi } from '@/components/Ayuda';
 import { VerDocumento } from '@/components/Visor';
 import { useGuardarArchivo } from '@/hooks/useCrm';
+import { MenuPreferencias } from '@/components/MenuPreferencias';
 import { Selector } from '@/components/Selector';
 import { useAvisos } from '@/hooks/useAvisos';
 import { useState } from 'react';
@@ -102,6 +103,7 @@ function Dentro({ c, contacto }: { c: Cliente; contacto?: string }) {
           <br />
           <small>{contacto ? c.nombre : 'Sesión verificada'}</small>
         </span>
+        <MenuPreferencias />
         <Button icon={<LogoutOutlined />} onClick={() => cambiarSesion({ portal: null })}>
           Salir
         </Button>

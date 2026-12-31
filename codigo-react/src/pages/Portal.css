@@ -1,8 +1,8 @@
 .portal {
   min-height: 100vh;
   background:
-    radial-gradient(60rem 30rem at 100% 0%, #dcd3fd 0%, transparent 60%),
-    radial-gradient(50rem 32rem at 0% 10%, #cfdcff 0%, transparent 62%), var(--fondo);
+    radial-gradient(60rem 30rem at 100% 0%, var(--lila-3) 0%, transparent 60%),
+    radial-gradient(50rem 32rem at 0% 10%, var(--azul-3) 0%, transparent 62%), var(--fondo);
 }
 .portal__barra {
   display: flex;

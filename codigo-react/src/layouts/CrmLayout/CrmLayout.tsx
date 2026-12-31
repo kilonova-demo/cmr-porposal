@@ -7,7 +7,9 @@ import {
   CustomerServiceOutlined,
   FunnelPlotOutlined,
   InboxOutlined,
-  LogoutOutlined,
+  DownOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   SafetyCertificateOutlined,
   SearchOutlined,
   SettingOutlined,
@@ -18,12 +20,14 @@ import { AutoComplete, Badge, Button, Drawer, Input, Tooltip } from 'antd';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Esqueleto } from '@/components/Cargando';
+import { MenuPreferencias } from '@/components/MenuPreferencias';
 import { LogoKorvus } from '@/components/Korvus/Korvus';
 import { Avatar, Icono } from '@/components/comunes';
 import { fechaHora, llano } from '@/domain/formato';
 import { pendientes, puede, usuarioDe, visibles } from '@/domain/reglas';
 import type { Modulo } from '@/domain/tipos';
 import { useEjecutar, useEstado } from '@/hooks/useCrm';
+import { usePreferencias } from '@/providers/PreferenciasProvider';
 import { useCambiarSesion, useRol, useSesion } from '@/providers/SesionProvider';
 import { Acceso } from '@/pages/Acceso';
 
@@ -71,6 +75,8 @@ function Interior() {
   const { pathname } = useLocation();
   const [avisos, setAvisos] = useState(false);
   const [busca, setBusca] = useState('');
+  const { menuAngosto, plegarMenu } = usePreferencias();
+  const plegar = menuAngosto ? 'Desplegar el menú' : 'Contraer el menú';
   const contenido = useRef<HTMLElement>(null);
   const lienzo = useRef<HTMLDivElement>(null);
   const usuario = usuarioDe(e, rol);
@@ -96,7 +102,7 @@ function Interior() {
     await ejecutar('leerAvisos', rol);
   };
   return (
-    <div className="marco__cuerpo">
+    <div className={`marco__cuerpo ${menuAngosto ? 'marco__cuerpo--angosto' : ''}`}>
       <nav className="marco__menu" aria-label="Principal">
         <div className="marco__logo">
           <img
@@ -108,15 +114,17 @@ function Interior() {
         </div>
         <div className="marco__enlaces">
           {MENU.filter((m) => !m.modulo || puede(e, rol, m.modulo)).map((m) => (
-            <NavLink className="marco__enlace" key={m.a} to={m.a}>
-              {m.icono}
-              {m.texto}
-              {m.a === '/bandeja' && !!tareas && (
-                <span className="marco__cuenta" aria-label={`${tareas} por hacer`}>
-                  {tareas}
-                </span>
-              )}
-            </NavLink>
+            <Tooltip key={m.a} title={menuAngosto ? m.texto : ''} placement="right">
+              <NavLink className="marco__enlace" to={m.a}>
+                {m.icono}
+                <span className="marco__texto">{m.texto}</span>
+                {m.a === '/bandeja' && !!tareas && (
+                  <span className="marco__cuenta" aria-label={`${tareas} por hacer`}>
+                    {tareas}
+                  </span>
+                )}
+              </NavLink>
+            </Tooltip>
           ))}
         </div>
         <div className="marco__pie">
@@ -125,6 +133,16 @@ function Interior() {
       </nav>
       <div className="marco__lienzo" ref={lienzo}>
         <header className="marco__barra">
+          <Tooltip title={plegar}>
+            <Button
+              className="marco__plegar"
+              shape="circle"
+              icon={menuAngosto ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              aria-label={plegar}
+              aria-expanded={!menuAngosto}
+              onClick={() => plegarMenu(!menuAngosto)}
+            />
+          </Tooltip>
           <AutoComplete
             className="marco__buscar"
             value={busca}
@@ -151,21 +169,16 @@ function Interior() {
                 aria-label={`Avisos, ${nuevos} sin leer`}
               />
             </Badge>
-            <span className="marco__usuario">
-              <Avatar nombre={usuario.nombre} />
-              <span>
-                <strong>{usuario.nombre}</strong>
-                <small>{usuario.cargo}</small>
-              </span>
-            </span>
-            <Tooltip title="Cerrar sesión">
-              <Button
-                type="text"
-                icon={<LogoutOutlined />}
-                aria-label="Cerrar sesión"
-                onClick={() => cambiarSesion({ rol: null })}
-              />
-            </Tooltip>
+            <MenuPreferencias alSalir={() => cambiarSesion({ rol: null })}>
+              <button type="button" className="marco__usuario" aria-haspopup="menu">
+                <Avatar nombre={usuario.nombre} />
+                <span className="marco__quien">
+                  <strong>{usuario.nombre}</strong>
+                  <small>{usuario.cargo}</small>
+                </span>
+                <DownOutlined />
+              </button>
+            </MenuPreferencias>
           </div>
         </header>
         <main className="marco__contenido" ref={contenido} tabIndex={-1}>

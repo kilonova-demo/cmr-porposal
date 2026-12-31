@@ -1,0 +1,126 @@
+/*
+ * Tema oscuro: solo las piezas cuyo color no sale de un token.
+ * Todo lo demás cambia con los valores de tokens.ts.
+ */
+[data-tema='oscuro'] .etiqueta {
+  --e-1: #2c376d;
+  --e-2: #232c5c;
+  --e-filo: #4c5a99;
+}
+[data-tema='oscuro'] .etiqueta--azul {
+  --e-1: #2f4699;
+  --e-2: #26397f;
+  --e-filo: #5c78dc;
+  color: #dbe5ff;
+}
+[data-tema='oscuro'] .etiqueta--verde {
+  --e-1: #1d5a4b;
+  --e-2: #17473f;
+  --e-filo: #3d9777;
+  color: #b9f5d8;
+}
+[data-tema='oscuro'] .etiqueta--ambar {
+  --e-1: #5f4820;
+  --e-2: #4b391b;
+  --e-filo: #a57a2f;
+  color: #ffdf9f;
+}
+[data-tema='oscuro'] .etiqueta--rojo {
+  --e-1: #692a40;
+  --e-2: #532135;
+  --e-filo: #b04f62;
+  color: #ffcdd1;
+}
+[data-tema='oscuro'] .etiqueta--violeta {
+  --e-1: #4b3990;
+  --e-2: #3b2d75;
+  --e-filo: #7e64cf;
+  color: #e6daff;
+}
+
+/* Indicadores: mismos tonos, más profundos y sin el brillo blanco */
+[data-tema='oscuro'] .cifras__una {
+  --c-fondo: linear-gradient(150deg, #28356f, #34488f);
+  --c-tinta: #dfe7ff;
+}
+[data-tema='oscuro'] .cifras__una:nth-child(4n + 1) {
+  --c-fondo: radial-gradient(110% 120% at 100% 100%, #7d9bff 0%, transparent 60%), var(--deg-marca);
+  --c-tinta: #fff;
+}
+[data-tema='oscuro'] .cifras__una:nth-child(4n + 3) {
+  --c-fondo: linear-gradient(150deg, #33296a, #4a3a94);
+  --c-tinta: #eae0ff;
+}
+[data-tema='oscuro'] .cifras__una:nth-child(4n) {
+  --c-fondo: linear-gradient(150deg, #13393d, #1d5a55);
+  --c-tinta: #cdf6ea;
+}
+[data-tema='oscuro'] .cifras__una:not(:nth-child(4n + 1))::before {
+  background: var(--c-fondo);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.08);
+}
+[data-tema='oscuro'] .cifras__nombre .icono {
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+[data-tema='oscuro'] .cifras__ir {
+  background: #3a55c8;
+}
+[data-tema='oscuro'] .cifras__ir:hover,
+[data-tema='oscuro'] .cifras__una:hover .cifras__ir {
+  background: var(--deg-naranja);
+}
+
+/* El trazo de las cabeceras y los avisos pierde fuerza */
+[data-tema='oscuro'] body :is(.ant-modal .ant-modal-header, .ant-drawer .ant-drawer-header) {
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 1.125rem),
+    var(--deg-cabeza);
+}
+[data-tema='oscuro'] body .ant-notification .aviso.ant-notification-notice {
+  background: var(--panel-2);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 1.25rem 2.75rem -0.75rem rgb(0 0 0 / 0.8);
+}
+[data-tema='oscuro'] body .ant-modal-root .ant-modal-mask,
+[data-tema='oscuro'] body .ant-drawer .ant-drawer-mask {
+  background: rgb(4 7 22 / 0.65);
+}
+
+/* El logo del cliente es para fondo claro: se deja sobre su propia ficha */
+[data-tema='oscuro'] .acceso__logo {
+  box-sizing: content-box;
+  padding: 0.875rem 1.25rem;
+  border-radius: 1.5rem 0.5rem 1.5rem 0.5rem;
+  background: #fff;
+  mix-blend-mode: normal;
+}
+
+/* Un documento es papel: conserva sus colores */
+.visor__hoja {
+  --tinta: #1b2150;
+  --tinta-2: #525a80;
+  --borde: #dcdff3;
+
+  color: var(--tinta);
+}
+
+/* La opción elegida se aclara, en lugar de oscurecerse */
+[data-tema='oscuro'] body .ant-tabs > .ant-tabs-nav .ant-tabs-tab-active,
+[data-tema='oscuro'] body .ant-tabs > .ant-tabs-nav .ant-tabs-tab-active:hover,
+[data-tema='oscuro'] body .ant-segmented :is(.ant-segmented-item-selected, .ant-segmented-thumb) {
+  background: #40529f;
+  box-shadow: none;
+  color: #fff;
+}
+[data-tema='oscuro'] body .ant-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #fff;
+}
+[data-tema='oscuro'] .marco__buscar .ant-input-affix-wrapper {
+  border-color: var(--borde);
+}
+[data-tema='oscuro'] .embudo__columna:nth-child(2) {
+  --e-cabeza: linear-gradient(135deg, #3f58b4, #34489c);
+  --e-tinta: #fff;
+}

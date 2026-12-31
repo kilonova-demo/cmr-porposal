@@ -19,7 +19,7 @@
   padding: 0.5rem 0.625rem 0.5rem 1rem;
   border: 0;
   border-radius: 1rem 0.375rem 1rem 0.375rem;
-  background: rgb(255 255 255 / 0.6);
+  background: var(--velo);
   color: var(--tinta);
   font: 500 0.9375rem/1.25 var(--letra);
   text-align: left;
@@ -27,7 +27,7 @@
   transition: background 0.25s;
 }
 .bandeja__tipo:hover {
-  background: #fff;
+  background: var(--panel);
 }
 .bandeja__tipo strong {
   min-width: 2rem;
@@ -44,7 +44,7 @@
   color: #fff;
 }
 .bandeja__tipo--activo strong {
-  background: #fff;
+  background: var(--panel);
 }
 .bandeja__filtros {
   display: grid;
@@ -104,14 +104,14 @@
   gap: 0.875rem;
   padding: 0.625rem 0.875rem;
   border-radius: 1rem;
-  background: linear-gradient(110deg, #f1f4ff, #f8f5ff);
+  background: linear-gradient(110deg, var(--azul-1), var(--lila-1));
   transition: box-shadow 0.25s;
 }
 .tarea:hover {
   box-shadow: 0 0.75rem 1.5rem -1rem rgb(39 70 189 / 0.5);
 }
 .tarea--marcada {
-  background: linear-gradient(135deg, #e3eaff, #ece2ff);
+  background: linear-gradient(135deg, var(--azul-2), var(--lila-2));
   box-shadow: 0 0 0 2px var(--azul);
 }
 .tarea__texto a {

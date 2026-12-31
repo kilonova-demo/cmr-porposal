@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Cargando } from '@/components/Cargando';
 import { DobleFactor } from '@/components/comunes';
 import { LogoKorvus } from '@/components/Korvus/Korvus';
+import { MenuPreferencias } from '@/components/MenuPreferencias';
 import { Selector } from '@/components/Selector';
 import type { Rol } from '@/domain/tipos';
 import { useEstado } from '@/hooks/useCrm';
@@ -44,6 +45,9 @@ export function PantallaAcceso({ titulo, lema, texto, etiqueta, opciones, alEntr
         </div>
       </div>
       <div className="acceso__panel">
+        <div className="acceso__preferencias">
+          <MenuPreferencias />
+        </div>
         <div className="acceso__forma">
           <img
             className="acceso__logo"

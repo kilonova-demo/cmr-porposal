@@ -1,0 +1,9 @@
+.preferencias .ant-dropdown-menu {
+  min-width: 14rem;
+}
+.preferencias__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}

@@ -1,5 +1,6 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Collapse, Input } from 'antd';
+import { enPantalla } from '@/i18n/idioma';
 import { Selector } from '@/components/Selector';
 import { useState } from 'react';
 import { Etiqueta, Pagina, Panel } from '@/components/comunes';
@@ -12,7 +13,7 @@ export function Conocimiento() {
   const [publico, setPublico] = useState<string>();
   const l = e.articulos.filter(
     (a) =>
-      llano(`${a.titulo} ${a.texto} ${a.tema}`).includes(llano(q)) &&
+      llano([a.titulo, a.texto, a.tema].map(enPantalla).join(' ')).includes(llano(q)) &&
       (!publico || a.publico === publico),
   );
   return (

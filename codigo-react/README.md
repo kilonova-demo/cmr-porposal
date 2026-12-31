@@ -18,9 +18,11 @@ Abre en http://localhost:5192. Antes de presentar, recargue la página.
 - **Reloj simulado:** empieza el 7 de enero de 2027. Al adelantarlo, el CRM avisa, escala lo vencido y recibe las decisiones de Riesgos.
 - **Ocultar la barra:** botón «Ocultar». Alt+D la muestra de nuevo.
 - **Doble factor:** se elige correo o SMS. El código simulado aparece en la misma pantalla.
+- **Tema oscuro e inglés:** en el menú de la persona, arriba a la derecha. En el ingreso y en el portal, en el botón de ajustes.
+- **Menú lateral:** el botón junto al buscador lo contrae y deja solo los iconos.
 - **Ícono de pregunta:** señala dónde va una API y qué información pasa.
 - **Agentes:** se activan o desactivan en cada paso, en Flujos › Diseñador. Su informe es simulado.
-- Los datos viven en la pestaña del navegador. Cerrarla los borra.
+- Los datos viven en la pestaña del navegador. Cerrarla los borra. El tema, el idioma y el menú se recuerdan en el navegador.
 
 ## Cómo está construida
 
@@ -29,7 +31,7 @@ Vite 5, React 18, TypeScript estricto, Ant Design 5, react-router-dom 6 y TanSta
 | Carpeta                  | Contenido                                                                               |
 | ------------------------ | --------------------------------------------------------------------------------------- |
 | `src/app/router.tsx`     | Rutas, todas dentro de `MainLayout`                                                     |
-| `src/providers/`         | Contextos: consultas, tema y sesión                                                     |
+| `src/providers/`         | Contextos: consultas, preferencias, tema y sesión                                       |
 | `src/layouts/`           | `MainLayout` (datos y barra de la demostración) y `CrmLayout` (menú, buscador y avisos) |
 | `src/theme/tokens.ts`    | Tokens de diseño. El bloque «Marca» concentra lo que cambia por cliente                 |
 | `src/theme/antdTheme.ts` | Ajustes de los componentes de Ant Design                                                |
@@ -43,6 +45,14 @@ Vite 5, React 18, TypeScript estricto, Ant Design 5, react-router-dom 6 y TanSta
 Reglas: cada componente tiene su CSS con clases BEM al lado, sin la propiedad `style`. Las páginas no llaman al servidor: usan `useEstado()` para leer y `await ejecutar('accion', ...datos)` para cambiar.
 
 Pendiente al conectar el backend: hoy una sola consulta trae todos los datos. Conviene separarla por recurso, con paginación.
+
+## Tema oscuro e inglés
+
+- `src/theme/tokens.ts` tiene los colores de los dos temas. Los ajustes propios del oscuro están en `src/theme/oscuro.css`. Al imprimir se usa siempre el claro.
+- La interfaz se escribe en español. En inglés, `src/i18n/idioma.ts` traduce lo que se ve con el diccionario `src/i18n/en.ts`. Un texto que no esté en el diccionario sale en español: al agregar o cambiar uno, agregue su línea.
+- También se traducen las búsquedas y los archivos CSV. No se traducen nombres, montos, números de trámite ni los identificadores de la API.
+- Con `?lang=en` en la dirección, abre en inglés.
+- Es una solución para la maqueta. En el producto se reemplaza por archivos de recursos.
 
 ## Bandeja
 

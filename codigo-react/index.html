@@ -6,6 +6,13 @@
     <title>Korvus CRM · Corficolombiana · Maqueta</title>
     <meta name="robots" content="noindex" />
     <link rel="icon" href="./img/korvus_simbolo.svg" type="image/svg+xml" />
+    <script>
+      // El tema se conoce antes de pintar, para no abrir en claro y cambiar
+      try {
+        if (localStorage.getItem('crm-tema') === 'oscuro')
+          document.documentElement.dataset.tema = 'oscuro';
+      } catch {}
+    </script>
     <style>
       .inicial {
         position: fixed;
@@ -16,6 +23,12 @@
           radial-gradient(60vmax 46vmax at 12% 8%, #cfe6ff 0%, transparent 70%),
           radial-gradient(56vmax 44vmax at 92% 14%, #e4dbff 0%, transparent 70%),
           radial-gradient(60vmax 40vmax at 70% 104%, #ffe9cf 0%, transparent 70%), #f5f8ff;
+      }
+      [data-tema='oscuro'] .inicial {
+        background:
+          radial-gradient(60vmax 46vmax at 12% 8%, #17306b 0%, transparent 70%),
+          radial-gradient(56vmax 44vmax at 92% 14%, #2f2563 0%, transparent 70%),
+          radial-gradient(60vmax 40vmax at 70% 104%, #3d2c2a 0%, transparent 70%), #0c1230;
       }
       .inicial svg {
         animation: inicial 2.8s linear infinite;

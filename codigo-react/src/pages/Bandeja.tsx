@@ -17,6 +17,7 @@ import {
 import { CAUSAS_PQR } from '@/domain/datos';
 import { DIA, llano, plural } from '@/domain/formato';
 import { pendientes, type AccionGrupo, type Pendiente } from '@/domain/reglas';
+import { enPantalla } from '@/i18n/idioma';
 import { useAvisos } from '@/hooks/useAvisos';
 import { useEjecutar, useEstado } from '@/hooks/useCrm';
 import { useRol } from '@/providers/SesionProvider';
@@ -72,7 +73,7 @@ export function Bandeja() {
     (p) =>
       (!tarea || p.tarea === tarea) &&
       (!cliente || p.cliente === cliente) &&
-      llano(`${p.titulo} ${p.detalle} ${p.cliente}`).includes(q),
+      llano(`${enPantalla(p.titulo)} ${p.detalle} ${p.cliente}`).includes(q),
   );
   const filtradas = antesDePlazo.filter((p) => !nivel || p.nivel === nivel);
   const grupos = por ? agrupar(filtradas, por) : [{ nombre: '', tareas: filtradas }];

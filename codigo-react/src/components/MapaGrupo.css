@@ -59,9 +59,9 @@
   justify-items: start;
   width: 12.5rem;
   padding: 0.75rem;
-  border: 1px solid #cdd6f8;
+  border: 1px solid var(--azul-4);
   border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
-  background: linear-gradient(150deg, #fff, #e9eeff);
+  background: linear-gradient(150deg, var(--panel), var(--azul-2));
   transition: transform 0.35s var(--suave);
   text-align: left;
 }
@@ -86,7 +86,7 @@
   box-shadow: 0 0 0 3px var(--azul);
 }
 .mapa__nodo--cadena {
-  background: linear-gradient(150deg, #dfe7ff, #c6d3ff);
+  background: linear-gradient(150deg, var(--azul-3), var(--azul-4));
 }
 /* De arriba abajo: quién controla a quién */
 .cadena {
@@ -100,7 +100,7 @@
   gap: 0.875rem;
   padding: 0.75rem 1rem;
   border-radius: 1.25rem 0.5rem 1.25rem 0.5rem;
-  background: linear-gradient(120deg, #e6ecff, #f0e9ff);
+  background: linear-gradient(120deg, var(--azul-2), var(--lila-1));
 }
 .cadena li:not(:last-child)::after {
   content: '↓';
@@ -112,7 +112,7 @@
   line-height: 1.375rem;
 }
 .cadena li:last-child {
-  background: linear-gradient(120deg, #d9f6e8, #c8efe6);
+  background: linear-gradient(120deg, var(--menta-1), var(--menta-2));
 }
 .cadena strong {
   display: block;

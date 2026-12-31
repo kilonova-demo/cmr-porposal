@@ -123,7 +123,7 @@ export function FichaCliente() {
             {c.tipoDoc} {c.documento} · {c.sector} · {c.responsable}
           </span>
           <EstadoDeCliente estado={c.estado} />
-          <Etiqueta>Riesgo {c.riesgo.toLowerCase()}</Etiqueta>
+          <Etiqueta>{`Riesgo ${c.riesgo.toLowerCase()}`}</Etiqueta>
           {pep && (
             <Etiqueta tono="violeta" icono={<StarFilled />}>
               {pep}

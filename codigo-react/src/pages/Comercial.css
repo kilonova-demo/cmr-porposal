@@ -7,22 +7,23 @@
 }
 /* La cabeza se oscurece a medida que el negocio avanza */
 .embudo__columna {
-  --e-cabeza: linear-gradient(135deg, #dfe7ff, #c6d3ff);
-  --e-tinta: var(--marino);
+  --e-cabeza: linear-gradient(135deg, var(--azul-3), var(--azul-4));
+  --e-tinta: var(--tinta);
   display: grid;
   gap: 0.75rem;
   align-content: start;
   min-height: 18rem;
   padding: 0.5rem 0.5rem 0.75rem;
   border-radius: 1.75rem 0.625rem 1.75rem 0.625rem;
-  background: linear-gradient(180deg, #dfe5fd, #ece9fd);
+  background: linear-gradient(180deg, var(--azul-3), var(--lila-2));
   transition: box-shadow 0.25s;
 }
 .embudo__columna:nth-child(2) {
   --e-cabeza: linear-gradient(135deg, #bccbff, #96aefc);
+  --e-tinta: var(--marino);
 }
 .embudo__columna:nth-child(3) {
-  --e-cabeza: linear-gradient(135deg, #4f74f5, #2f55e0);
+  --e-cabeza: linear-gradient(135deg, #4366ec, #2f55e0);
   --e-tinta: #fff;
 }
 .embudo__columna:nth-child(4) {
@@ -54,7 +55,7 @@
   gap: 0.625rem;
   padding: 0.875rem;
   border-radius: 1.25rem;
-  background: #fff;
+  background: var(--panel);
   box-shadow: 0 0.5rem 1.25rem -0.75rem rgb(39 70 189 / 0.4);
   cursor: grab;
   transition:
@@ -94,7 +95,7 @@
 }
 .aro circle {
   fill: none;
-  stroke: #e0e6fb;
+  stroke: var(--azul-2);
   stroke-width: 4;
 }
 .aro circle + circle {
@@ -153,7 +154,7 @@
   min-width: 0;
 }
 .embudo__ficha--marcada {
-  background: linear-gradient(135deg, #edf1ff, #f3ecff);
+  background: linear-gradient(135deg, var(--azul-1), var(--lila-1));
   box-shadow: 0 0 0 2px var(--azul);
 }
 .filtros__final {
@@ -172,7 +173,7 @@
   gap: 0.75rem;
   padding: 0.875rem 1rem;
   border-radius: 1rem 0.375rem 1rem 0.375rem;
-  background: linear-gradient(140deg, #f3f5ff, #f7f3ff);
+  background: linear-gradient(140deg, var(--azul-1), var(--lila-1));
   transition: background 0.3s;
 }
 .consulta__fila > .anticon {
@@ -183,7 +184,8 @@
   margin-left: auto;
 }
 .consulta__fila--curso {
-  background: linear-gradient(110deg, #dfe7ff 30%, #f6f4ff 50%, #dfe7ff 70%) 0 0 / 300% 100%;
+  background: linear-gradient(110deg, var(--azul-3) 30%, var(--lila-1) 50%, var(--azul-3) 70%) 0 0 /
+    300% 100%;
   animation: brillo 1.4s linear infinite;
 }
 .consulta__fila > .consulta__ok {

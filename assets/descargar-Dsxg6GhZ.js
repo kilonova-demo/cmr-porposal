@@ -1,0 +1,2 @@
+import{i as n}from"./index-Oysx2_lm.js";function r(a,t,c){const e=URL.createObjectURL(new Blob([t],{type:c}));Object.assign(document.createElement("a"),{href:e,download:a}).click(),setTimeout(()=>URL.revokeObjectURL(e),1e3)}function s(a,t){const c=e=>`"${n(String(e)).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`;r(a,`\uFEFF${t.map(e=>e.map(c).join(";")).join(`\r
+`)}`,"text/csv")}export{s as a,r as d};
